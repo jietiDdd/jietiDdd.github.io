@@ -7,8 +7,7 @@
   const inset = 36;
 
   function fitText(ctx, value, x, y, maxWidth, size, color, options = {}) {
-    const {align = 'left', weight = 700, mono = false, min = size * .56} = options;
-    const family = mono ? 'ui-monospace, monospace' : 'system-ui, sans-serif';
+    const {align = 'left', weight = 700, family = 'system-ui, sans-serif', min = size * .55} = options;
     const label = String(value ?? '').replace(/\s+/g, ' ').trim();
     const font = n => {ctx.font = weight + ' ' + n + 'px ' + family;};
     font(size);
@@ -38,10 +37,6 @@
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
     ctx.globalAlpha = 1;
-  }
-
-  function rule(ctx, x, y, w, theme) {
-    rect(ctx, x, y, w, 1, theme.foreground, .22);
   }
 
   function illustration(ctx, x, y, w, h, rowIndex) {
@@ -80,6 +75,13 @@
 
   function picture(ctx, x, y, w, h, source, image, index, theme) {
     if (image?.naturalWidth) {
+      if (theme.fit === 'contain') {
+        const scale = Math.min(w / image.naturalWidth, h / image.naturalHeight);
+        const dw = image.naturalWidth * scale;
+        const dh = image.naturalHeight * scale;
+        ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        return;
+      }
       const ratio = Math.max(w / image.naturalWidth, h / image.naturalHeight);
       const sw = w / ratio;
       const sh = h / ratio;
@@ -87,8 +89,8 @@
     } else if (source === 'sample') {
       illustration(ctx, x, y, w, h, index);
     } else {
-      rect(ctx, x, y, w, h, theme.foreground, .09);
-      fitText(ctx, '—', x + w / 2, y + h / 2, w * .75, Math.min(w, h) * .22, theme.accent, {align:'center'});
+      rect(ctx, x, y, w, h, theme.placeholder || theme.foreground, theme.placeholder ? 1 : .09);
+      fitText(ctx, theme.placeholder ? (theme.initials || '—') : '—', x + w / 2, y + h / 2, w * .8, Math.min(w, h) * .40, theme.placeholder ? PosterStyles.ink(theme.placeholder) : theme.accent, {align:'center', family:PosterStyles.faces.sans.family});
     }
   }
 
@@ -107,132 +109,180 @@
     const pageSize = project.template === 'detail' ? 1 : Math.min(12, Math.floor(bodyHeight / 52));
     const pageCount = project.template === 'detail' ? 1 : Math.max(1, Math.ceil(project.rows.length / pageSize));
     const page = Math.max(0, Math.min(requestedPage, pageCount - 1));
-    return {height, bodyTop, bodyHeight, pageSize, pageCount, page, start: page * pageSize};
+    return {width, height, bodyTop, bodyHeight, pageSize, pageCount, page, start: page * pageSize};
   }
 
-  function header(ctx, theme) {
-    rect(ctx, inset, 26, 36, 4, theme.accent);
-    fitText(ctx, theme.title, inset, 55, 728, 38, theme.foreground, {weight:850});
-    fitText(ctx, theme.subtitle, inset, 92, 728, 15, theme.foreground, {weight:450});
-    rule(ctx, inset, 108, 728, theme);
+  function key(theme) {
+    return theme.template + '-' + theme.ratio;
   }
 
-  function footer(ctx, theme, view) {
-    rule(ctx, inset, view.height - 45, 728, theme);
-    fitText(ctx, theme.footer, inset, view.height - 25, view.pageCount > 1 ? 625 : 728, 13, theme.foreground, {weight:450});
+  function scene(theme, view) {
+    const nodes = [];
+    const [titleFace, textFace, numberFace] = PosterStyles.fonts(theme);
+    const text = (id, label, value, x, y, w, h, size, color, align = 'left', face = textFace) =>
+      nodes.push({id, label, value, kind:'text', x, y, w, h, size, color, align, face});
+    const shape = (id, label, x, y, w, h, color, alpha = 1) =>
+      nodes.push({id, label, kind:'shape', x, y, w, h, color, alpha});
+    const photo = (id, label, x, y, w, h, source, index, row) =>
+      nodes.push({id, label, kind:'image', x, y, w, h, source, index, color:row?.photoColor, initials:row ? Array.from(row.name.trim()).slice(0, 2).join('') : ''});
+    const line = (id, x, y, w) => shape(id, '分隔线', x, y, w, 1.5, theme.foreground, .32);
+    const rank = (row, i) => row.rank || String(view.start + i + 1);
+    const value = row => row.value + (row.value ? theme.unit : '');
+    const rows = theme.rows.slice(view.start, view.start + view.pageSize);
+
+    shape('header-mark', '标题装饰', inset, 25, 37, 4, theme.accent);
+    text('title', '海报标题', theme.title, inset, 34, 728, 51, 42, theme.foreground, 'left', titleFace);
+    text('subtitle', '海报副标题', theme.subtitle, inset, 84, 728, 20, 15, theme.foreground);
+    line('header-rule', inset, 108, 728);
+    line('footer-rule', inset, view.height - 45, 728);
+    text('footer', '页脚', theme.footer, inset, view.height - 36, view.pageCount > 1 ? 625 : 728, 23, 13, theme.foreground);
     if (view.pageCount > 1) {
-      fitText(ctx, (view.page + 1) + ' / ' + view.pageCount, 764, view.height - 25, 86, 13, theme.accent, {align:'right', mono:true});
+      text('page-number', '页码', (view.page + 1) + ' / ' + view.pageCount, 678, view.height - 36, 86, 23, 15, theme.accent, 'right', numberFace);
     }
-  }
 
-  function ranking(ctx, theme, view, rows, getImage) {
-    const rowHeight = Math.min(89, view.bodyHeight / Math.max(rows.length, 1));
-    rows.forEach((row, index) => {
-      const y = view.bodyTop + index * rowHeight;
-      const center = y + rowHeight / 2;
-      rect(ctx, inset, y, 728, rowHeight - 3, theme.foreground, index % 2 ? .025 : .055);
-      fitText(ctx, row.rank || view.start + index + 1, 105, center, 65, 28, theme.accent, {align:'right', mono:true});
-      picture(ctx, 123, y + 4, 78, rowHeight - 11, row.image, getImage(row.image), view.start + index, theme);
-      fitText(ctx, row.name, 219, center, 237, Math.min(29, rowHeight * .48), theme.foreground);
-      fitText(ctx, row.value + (row.value ? theme.unit : ''), 580, center, 111, 24, theme.accent, {align:'right', mono:true});
-      const notes = row.note.split(/\r?\n/).filter(Boolean).slice(0, 3);
-      const lineHeight = Math.min(17, (rowHeight - 6) / Math.max(1, notes.length));
-      notes.forEach((line, n) => {
-        fitText(ctx, line, 608, center + (n - (notes.length - 1) / 2) * lineHeight, 145, lineHeight * .86, theme.foreground, {weight:500});
+    if (rows.length && theme.template === 'ranking') {
+      const rowH = Math.min(89, view.bodyHeight / rows.length);
+      rows.forEach((row, i) => {
+        const id = row.id + '-';
+        const y = view.bodyTop + i * rowH;
+        shape(id + 'band', '行底色 · ' + row.name, inset, y, 728, rowH - 3, theme.foreground, i % 2 ? .025 : .055);
+        text(id + 'rank', '名次 · ' + row.name, rank(row, i), 40, y, 66, rowH - 3, 31, theme.accent, 'right', numberFace);
+        photo(id + 'image', '配图 · ' + row.name, 123, y + 4, 78, rowH - 11, row.image, view.start + i, row);
+        text(id + 'name', '名称 · ' + row.name, row.name, 219, y, 237, rowH - 3, Math.min(29, rowH * .48), theme.foreground, 'left', titleFace);
+        text(id + 'value', '数值 · ' + row.name, value(row), 467, y, 113, rowH - 3, 29, theme.accent, 'right', numberFace);
+        text(id + 'note', '备注 · ' + row.name, row.note, 608, y + 2, 145, rowH - 7, 15, theme.foreground);
       });
-    });
-  }
-
-  function detail(ctx, theme, view, row, getImage) {
-    const x = 436;
-    const imageWidth = x - inset - 23;
-    const pairs = metricPairs(row.metrics);
-    const gridHeight = pairs.length ? (view.height === 450 ? 104 : 168) : 0;
-    const y = view.bodyTop + 4;
-    const imageHeight = view.bodyHeight - gridHeight - (gridHeight ? 8 : 0) - 4;
-    picture(ctx, inset, y, imageWidth, imageHeight, row.image, getImage(row.image), theme.detail, theme);
-    const rank = row.rank || theme.detail + 1;
-    fitText(ctx, '第 ' + rank + ' 名', x, y + 21, 318, 23, theme.accent, {mono:true});
-    fitText(ctx, row.name, x, y + 65, 320, 45, theme.foreground, {weight:850});
-    rule(ctx, x, y + 97, 328, theme);
-    fitText(ctx, row.value + (row.value ? theme.unit : ''), x, y + 142, 322, 57, theme.accent, {mono:true});
-    const lines = String(row.note).split(/\r?\n/).filter(Boolean).slice(0, view.height === 450 ? 5 : 13);
-    lines.forEach((line, i) => fitText(ctx, line, x, y + 194 + i * 19, 315, 17, theme.foreground, {weight:500}));
-    if (!pairs.length) return;
-    const columns = pairs.length > 12 ? 6 : 4;
-    const tileWidth = imageWidth / Math.min(columns, pairs.length);
-    const tileHeight = gridHeight / Math.ceil(pairs.length / columns);
-    pairs.forEach(([label, value], i) => {
-      const tx = inset + (i % columns) * tileWidth;
-      const ty = y + imageHeight + 8 + Math.floor(i / columns) * tileHeight;
-      rect(ctx, tx, ty, tileWidth - 2, tileHeight - 2, theme.accent, .16);
-      fitText(ctx, label, tx + tileWidth / 2, ty + tileHeight * .26, tileWidth - 6, Math.min(14, tileHeight * .32), theme.foreground, {align:'center', weight:500});
-      fitText(ctx, value, tx + tileWidth / 2, ty + tileHeight * .68, tileWidth - 6, Math.min(22, tileHeight * .37), theme.accent, {align:'center', mono:true});
-    });
-  }
-
-  function cover(ctx, theme, view, rows, getImage) {
-    const source = theme.cover || rows.find(row => row.image)?.image;
-    const x = 309;
-    picture(ctx, inset, view.bodyTop + 4, x - inset - 23, view.bodyHeight - 8, source, getImage(source), 0, theme);
-    const leaderHeight = Math.min(88, view.bodyHeight * .31);
-    const rowHeight = Math.min(75, (view.bodyHeight - leaderHeight) / Math.max(1, rows.length - 1));
-    rows.forEach((row, index) => {
-      const leader = index === 0 && view.page === 0;
-      const height = index ? rowHeight : leaderHeight;
-      const y = view.bodyTop + (index ? leaderHeight + (index - 1) * rowHeight : 0);
-      const center = y + height / 2;
-      if (leader) rect(ctx, x, y + 3, 455, height - 5, theme.accent, .13);
-      fitText(ctx, row.rank || view.start + index + 1, x + 13, center, 51, leader ? 27 : 19, theme.accent, {mono:true});
-      fitText(ctx, row.name, x + 74, center, 243, leader ? 38 : 27, theme.foreground);
-      fitText(ctx, row.value + (row.value ? theme.unit : ''), 751, center, 109, leader ? 30 : 22, theme.accent, {mono:true, align:'right'});
-      rule(ctx, x, y + height - 1, 455, theme);
-    });
-  }
-
-  function bars(ctx, theme, view, rows) {
-    const values = theme.rows.map(row => ChartCore.num(row.value)).filter(value => value !== null);
-    const lo = Math.min(0, ...values);
-    const hi = Math.max(0, ...values);
-    const scale = Math.max(1, Math.abs(lo), Math.abs(hi));
-    const range = (hi / scale) - (lo / scale) || 1;
-    const plotX = 230;
-    const plotWidth = 384;
-    const zero = plotX - (lo / scale) / range * plotWidth;
-    const rowHeight = Math.min(74, view.bodyHeight / rows.length);
-    rect(ctx, zero, view.bodyTop, 1, rowHeight * rows.length, theme.foreground, .35);
-    rows.forEach((row, index) => {
-      const y = view.bodyTop + index * rowHeight;
-      const number = ChartCore.num(row.value);
-      fitText(ctx, row.name, inset, y + rowHeight / 2, 177, 22, theme.foreground);
-      if (number !== null) {
-        const length = (number / scale) / range * plotWidth;
-        rect(ctx, zero + Math.min(length, 0), y + rowHeight * .28, Math.abs(length), rowHeight * .44, theme.accent);
+    } else if (rows.length && theme.template === 'detail') {
+      const row = theme.rows[theme.detail] || rows[0];
+      const id = row.id + '-';
+      const x = 436;
+      const imageW = x - inset - 23;
+      const pairs = metricPairs(row.metrics);
+      const gridH = pairs.length ? (view.height === 450 ? 104 : 168) : 0;
+      const y = view.bodyTop + 4;
+      const imageH = view.bodyHeight - gridH - (gridH ? 8 : 0) - 4;
+      photo(id + 'image', '详情配图', inset, y, imageW, imageH, row.image, theme.detail, row);
+      text(id + 'rank', '详情名次', '第 ' + (row.rank || theme.detail + 1) + ' 名', x, y, 320, 40, 25, theme.accent, 'left', numberFace);
+      text(id + 'name', '详情名称', row.name, x, y + 40, 320, 52, 48, theme.foreground, 'left', titleFace);
+      line(id + 'detail-rule', x, y + 97, 328);
+      text(id + 'value', '详情数值', value(row), x, y + 103, 324, 76, 64, theme.accent, 'left', numberFace);
+      text(id + 'note', '详情备注', row.note, x, y + 190, 318, view.bodyHeight - 196, 17, theme.foreground);
+      if (pairs.length) {
+        nodes.push({id:id + 'metrics', label:'明细表', kind:'metrics', x:inset, y:y + imageH + 8,
+          w:imageW, h:gridH, pairs, color:theme.accent, face:numberFace});
       }
-      fitText(ctx, number === null ? '—' : row.value + theme.unit, 758, y + rowHeight / 2, 133, 23, theme.accent, {align:'right', mono:true});
-      rule(ctx, inset, y + rowHeight - 1, 728, theme);
+    } else if (theme.template === 'cover') {
+      const featured = theme.rows.find(row => row.image);
+      photo('cover-image', '封面主图', inset, view.bodyTop + 4, 250, view.bodyHeight - 8, theme.cover || (theme.coverColor ? '' : featured?.image), 0,
+        theme.cover || theme.coverColor ? {name:theme.title, photoColor:theme.coverColor} : featured);
+      const x = 309;
+      const leaderH = Math.min(88, view.bodyHeight * .31);
+      const rowH = Math.min(75, (view.bodyHeight - leaderH) / Math.max(1, rows.length - 1));
+      rows.forEach((row, i) => {
+        const id = row.id + '-';
+        const leader = i === 0 && view.page === 0;
+        const h = i ? rowH : leaderH;
+        const y = view.bodyTop + (i ? leaderH + (i - 1) * rowH : 0);
+        if (leader) shape(id + 'band', '榜首底色', x, y + 3, 455, h - 5, theme.accent, .13);
+        text(id + 'rank', '名次 · ' + row.name, rank(row, i), x + 13, y, 51, h, leader ? 31 : 22, theme.accent, 'left', numberFace);
+        text(id + 'name', '名称 · ' + row.name, row.name, x + 74, y, 243, h, leader ? 42 : 30, theme.foreground, 'left', titleFace);
+        text(id + 'value', '数值 · ' + row.name, value(row), 642, y, 109, h, leader ? 36 : 25, theme.accent, 'right', numberFace);
+        line(id + 'rule', x, y + h - 1, 455);
+      });
+    } else if (rows.length) {
+      const values = theme.rows.map(row => ChartCore.num(row.value)).filter(n => n !== null);
+      const lo = Math.min(0, ...values);
+      const hi = Math.max(0, ...values);
+      const scale = Math.max(1, Math.abs(lo), Math.abs(hi));
+      const range = hi / scale - lo / scale || 1;
+      const zero = 230 - lo / scale / range * 384;
+      const rowH = Math.min(74, view.bodyHeight / rows.length);
+      shape('bar-axis', '数值基线', zero, view.bodyTop, 1.5, rowH * rows.length, theme.foreground, .35);
+      rows.forEach((row, i) => {
+        const id = row.id + '-';
+        const y = view.bodyTop + i * rowH;
+        const number = ChartCore.num(row.value);
+        text(id + 'name', '名称 · ' + row.name, row.name, inset, y, 177, rowH, 22, theme.foreground);
+        if (number !== null && number !== 0) {
+          const length = number / scale / range * 384;
+          shape(id + 'bar', '条形 · ' + row.name, zero + Math.min(length, 0), y + rowH * .28, Math.abs(length), rowH * .44, theme.accent);
+        }
+        text(id + 'value', '数值 · ' + row.name, number === null ? '—' : value(row), 625, y, 133, rowH, 27, theme.accent, 'right', numberFace);
+        line(id + 'rule', inset, y + rowH - 1, 728);
+      });
+    }
+    const design = theme.designs?.[key(theme)];
+    if (design) {
+      nodes.push(...design.items.filter(item => item.page === view.page));
+      return nodes.filter(node => !design.edits[node.id]?.hidden).map(node => {
+        const edit = design.edits[node.id];
+        if (!edit) return node;
+        const merged = {...node, ...edit};
+        if (node.kind === 'text' && edit.h && edit.size === undefined) merged.size = Math.min(220, node.size * edit.h / node.h);
+        return merged;
+      }).sort((a, b) => (a.z || 0) - (b.z || 0));
+    }
+    return nodes;
+  }
+
+  function drawMetrics(ctx, node, theme) {
+    const columns = Math.min(node.pairs.length, node.pairs.length > 12 ? 6 : 4);
+    const tileW = node.w / columns;
+    const tileH = node.h / Math.ceil(node.pairs.length / columns);
+    node.pairs.forEach(([label, value], i) => {
+      const x = node.x + i % columns * tileW;
+      const y = node.y + Math.floor(i / columns) * tileH;
+      rect(ctx, x, y, Math.max(0, tileW - 2), Math.max(0, tileH - 2), node.color, .22);
+      fitText(ctx, label, x + tileW / 2, y + tileH * .26, Math.max(1, tileW - 5), Math.min(16, tileH * .32), theme.foreground, {align:'center', family:PosterStyles.faces.sans.family});
+      fitText(ctx, value, x + tileW / 2, y + tileH * .68, Math.max(1, tileW - 5), Math.min(26, tileH * .39), node.color, {align:'center', family:PosterStyles.faces[node.face].family});
     });
+  }
+
+  function paintingText(ctx, node) {
+    const lines = String(node.value ?? '').split(/\r?\n/);
+    const lineHeight = Math.max(2, Math.min(node.size * 1.18, node.h));
+    const visible = lines.slice(0, Math.max(1, Math.floor(node.h / lineHeight)));
+    const x = node.align === 'right' ? node.x + node.w : node.align === 'center' ? node.x + node.w / 2 : node.x;
+    const face = PosterStyles.faces[node.face] || PosterStyles.faces.sans;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(node.x, node.y, node.w, node.h);
+    ctx.clip();
+    visible.forEach((line, i) => {
+      fitText(ctx, line, x, node.y + node.h / 2 + (i - (visible.length - 1) / 2) * lineHeight,
+        node.w, Math.min(node.size, lineHeight), node.color, {family:face.family, weight:face.weight, align:node.align});
+    });
+    ctx.restore();
+  }
+
+  function paint(canvas, theme, view, nodes, getImage) {
+    if (canvas.width !== view.width * 2) canvas.width = view.width * 2;
+    if (canvas.height !== view.height * 2) canvas.height = view.height * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    rect(ctx, 0, 0, width, view.height, theme.background);
+    for (const node of nodes) {
+      if (node.kind === 'text') paintingText(ctx, node);
+      if (node.kind === 'shape') rect(ctx, node.x, node.y, node.w, node.h, node.color, node.alpha);
+      if (node.kind === 'metrics') drawMetrics(ctx, node, theme);
+      if (node.kind === 'image') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(node.x, node.y, node.w, node.h);
+        ctx.clip();
+        picture(ctx, node.x, node.y, node.w, node.h, node.source, getImage(node.source), node.index || 0,
+          {...theme, placeholder:node.color, initials:node.initials, fit:node.fit});
+        ctx.restore();
+      }
+    }
   }
 
   function draw(canvas, theme, page, getImage) {
     const view = layout(theme, page);
-    canvas.width = width * 2;
-    canvas.height = view.height * 2;
-    const ctx = canvas.getContext('2d');
-    ctx.scale(2, 2);
-    rect(ctx, 0, 0, width, view.height, theme.background);
-    header(ctx, theme);
-    footer(ctx, theme, view);
-    const rows = theme.rows.slice(view.start, view.start + view.pageSize);
-    if (!theme.rows.length) {
-      fitText(ctx, '添加或导入数据后即可预览', 400, view.bodyTop + view.bodyHeight / 2, 680, 24, theme.foreground, {align:'center'});
-    } else if (theme.template === 'detail') {
-      detail(ctx, theme, view, theme.rows[theme.detail] || theme.rows[0], getImage);
-    } else {
-      ({ranking, cover, bars})[theme.template](ctx, theme, view, rows, getImage);
-    }
-    return view;
+    const nodes = scene(theme, view);
+    paint(canvas, theme, view, nodes, getImage);
+    return {...view, nodes};
   }
 
-  window.PosterRender = {draw, layout};
+  window.PosterRender = {draw, paint, layout, key, scene};
 })();

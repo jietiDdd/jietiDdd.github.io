@@ -7,10 +7,13 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=2">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./render.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./styles.js?v=2"></script>
+  <script defer src="./render.js?v=2"></script>
+  <script defer src="./crop.js?v=2"></script>
+  <script defer src="./editor.js?v=2"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
 <body>
   <header class="top">
@@ -31,27 +34,86 @@
       </aside>
       <section class="panel preview" aria-labelledby="preview-title">
         <div class="panel-head"><h2 id="preview-title">画布预览</h2><span id="dimensions" class="muted"></span></div>
-        <div class="stage"><canvas id="poster" role="img" aria-label="海报预览"></canvas></div>
+        <div class="canvas-tools" aria-label="画布工具">
+          <button id="add-text">＋ 文字</button><button id="add-image">＋ 图片</button><button id="add-shape">＋ 矩形</button>
+          <button id="undo-layout" aria-label="撤销版面操作" title="撤销版面操作">↶</button><button id="redo-layout" aria-label="重做版面操作" title="重做版面操作">↷</button>
+          <label class="zoom-control">视图
+            <select id="canvas-zoom"><option value="fit">适合窗口</option><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="150">150%</option><option value="200">200%</option></select>
+          </label>
+        </div>
+        <div class="stage" id="stage">
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas id="poster" role="img" aria-label="海报预览"></canvas>
+            <div class="canvas-overlay" id="canvas-overlay" tabindex="0" aria-label="海报画布，点击选择，按 Shift 多选，方向键移动"></div>
+          </div>
+        </div>
         <div class="preview-footer"><span id="status" role="status" class="muted"></span><div id="pages" class="pages" hidden><button id="previous" aria-label="上一张">‹</button><span id="page-number"></span><button id="next" aria-label="下一张">›</button></div></div>
       </section>
       <aside class="panel settings" aria-labelledby="settings-title">
         <h2 id="settings-title">画布设置</h2>
+        <details class="inspector" id="element-settings">
+          <summary>元素设置 <span id="selection-count" class="muted"></span></summary>
+          <p class="muted" id="select-hint">点击画布选中元素，按住 Shift 多选。</p>
+          <div id="selected-fields" hidden>
+            <p class="muted layer-hint">Shift 多选或等比缩放，Alt 拖动时关闭吸附。</p>
+            <label>元素<select id="layer-picker"></select></label>
+            <div id="single-element">
+              <div class="position-fields">
+                <label>X<input type="number" id="layer-x" step="1"></label>
+                <label>Y<input type="number" id="layer-y" step="1"></label>
+                <label>宽<input type="number" id="layer-w" min="1" step="1"></label>
+                <label>高<input type="number" id="layer-h" min="1" step="1"></label>
+              </div>
+              <div id="layer-text-fields" hidden>
+                <label id="layer-content-label">文字内容<textarea id="layer-content" rows="2" maxlength="600"></textarea></label>
+                <label>字体<select id="layer-font"></select></label>
+                <div class="field-pair">
+                  <label>字号<input type="number" id="layer-size" min="4" max="220"></label>
+                  <label>文字对齐<select id="layer-text-align"><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></label>
+                </div>
+              </div>
+              <div id="layer-image-fields" class="field-pair" hidden>
+                <label>填充方式<select id="layer-fit"><option value="cover">填满</option><option value="contain">完整显示</option></select></label>
+                <button id="layer-photo">编辑配图</button>
+              </div>
+            </div>
+            <button id="layer-color" class="color-choice">元素颜色</button>
+            <div class="alignment" aria-label="元素对齐">
+              <button data-layout-align="left">靠左</button><button data-layout-align="center">水平居中</button><button data-layout-align="right">靠右</button>
+              <button data-layout-align="top">靠上</button><button data-layout-align="middle">垂直居中</button><button data-layout-align="bottom">靠下</button>
+              <button data-layout-align="space-x">横向等距</button><button data-layout-align="space-y">纵向等距</button>
+            </div>
+            <div class="alignment layer-actions"><button id="bring-front">置顶</button><button id="send-back">置底</button><button id="reset-layout">恢复所选</button><button id="remove-layers">移除所选</button></div>
+          </div>
+          <div class="layer-helpers"><button id="find-layer">从图层中选取</button><button id="restore-hidden" hidden>恢复隐藏的模板元素</button></div>
+        </details>
+        <details class="inspector" id="type-settings" open>
+          <summary>字体与文字</summary>
+          <label>字体搭配<select data-field="fontPreset" id="font-preset"></select></label>
+          <div class="field-pair">
+            <label>标题字体<select data-field="titleFace" id="title-font"></select></label>
+            <label>正文字体<select data-field="bodyFace" id="body-font"></select></label>
+          </div>
+          <label>数字字体<select data-field="numberFace" id="number-font"></select></label>
         <label>标题<input data-field="title" maxlength="100"></label>
         <label>副标题<input data-field="subtitle" maxlength="150"></label>
+        </details>
         <div class="field-pair">
           <label>尺寸<select data-field="ratio"><option value="wide">横版 16:9</option><option value="square">方形 1:1</option><option value="portrait">竖版 4:5</option></select></label>
           <label>数值单位<input data-field="unit" maxlength="15" placeholder="分"></label>
         </div>
         <label>页脚<input data-field="footer" maxlength="150"></label>
         <label id="detail-picker" hidden>展示条目<select id="detail-row"></select></label>
-        <div id="cover-picker" hidden><label>封面图片<input id="cover-file" type="file" accept="image/*"></label><button id="clear-cover">移除封面</button></div>
+        <div id="cover-picker" class="field-pair" hidden><button id="cover-edit">编辑封面</button><button id="clear-cover">移除封面</button></div>
         <fieldset><legend>画布配色</legend>
           <div class="palettes">
             <button data-palette="night" aria-label="夜色" title="夜色"></button>
             <button data-palette="paper" aria-label="暖白" title="暖白"></button>
             <button data-palette="ocean" aria-label="深海" title="深海"></button>
+            <button data-palette="mono" aria-label="黑白" title="黑白"></button>
+            <button data-palette="print" aria-label="炭灰珊瑚" title="炭灰珊瑚"></button>
           </div>
-          <div class="color-fields"><label>背景<input type="color" data-field="background"></label><label>文字<input type="color" data-field="foreground"></label><label>强调<input type="color" data-field="accent"></label></div>
+          <div class="color-fields"><button class="color-choice" data-theme-color="background">背景</button><button class="color-choice" data-theme-color="foreground">文字</button><button class="color-choice" data-theme-color="accent">强调</button></div>
         </fieldset>
       </aside>
       <section class="panel data-panel" aria-labelledby="data-title">
@@ -61,7 +123,7 @@
         </div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="可编辑数据表">
           <table>
-            <thead><tr><th scope="col">名次</th><th scope="col">名称</th><th scope="col">数值</th><th scope="col">备注</th><th scope="col">配图</th><th scope="col">操作</th></tr></thead>
+            <thead><tr><th scope="col">名次</th><th scope="col">名称</th><th scope="col">数值</th><th scope="col">备注</th><th scope="col">配图 / 明细</th><th scope="col">操作</th></tr></thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
@@ -91,13 +153,42 @@
   </dialog>
   <dialog id="row-dialog">
     <form method="dialog">
-      <h2 id="row-dialog-title">编辑条目</h2>
+      <h2 id="row-dialog-title">配图设置</h2>
+      <label class="upload-zone" id="photo-drop" for="row-file">
+        <span id="photo-preview"></span>
+        <span><strong id="photo-upload-label">上传图片</strong><small>点击、拖入或粘贴图片</small></span>
+        <input type="file" id="row-file" accept="image/*">
+      </label>
+      <div class="photo-actions"><button type="button" id="photo-recrop">重新裁剪</button><button type="button" id="photo-remove">移除图片</button><button type="button" class="color-choice" id="photo-color">无图底色</button></div>
       <label>图片网址<input type="url" id="row-url" placeholder="https://…"></label>
-      <label>上传本地图片<input type="file" id="row-file" accept="image/*"></label>
-      <label class="checkbox"><input type="checkbox" id="row-clear">移除配图</label>
-      <label>详情卡明细（最多 24 项，每行填“名称:数值”）<textarea rows="6" id="row-metrics" placeholder="第1卷:12"></textarea></label>
+      <button type="button" id="crop-url">裁剪网址图片</button>
+      <label id="row-metrics-label">详情卡明细（最多 24 项，每行填“名称:数值”）<textarea rows="4" id="row-metrics" maxlength="3000" placeholder="第1卷:12"></textarea></label>
       <p class="error" id="row-error" role="alert"></p>
       <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="row-save">应用</button></div>
+    </form>
+  </dialog>
+  <dialog id="crop-dialog">
+    <form method="dialog">
+      <h2>裁剪图片</h2>
+      <div class="crop-stage"><canvas id="crop-canvas" width="320" height="320" aria-label="拖动图片调整裁剪位置"></canvas></div>
+      <p class="muted">拖动调位置，使用滑块或滚轮缩放。</p>
+      <div id="crop-ratios" class="photo-actions" aria-label="常用裁剪比例"></div>
+      <div class="field-pair">
+        <label>自定义宽<input type="number" id="crop-ratio-w" min="1" max="9999"></label>
+        <label>自定义高<input type="number" id="crop-ratio-h" min="1" max="9999"></label>
+      </div>
+      <div class="photo-actions"><button type="button" id="crop-custom">应用比例</button><button type="button" id="crop-original">原图比例</button><button type="button" id="crop-frame">画框比例</button></div>
+      <label class="crop-zoom">缩放 <input type="range" id="crop-zoom" min="1" max="12" step=".01" value="1"><output id="crop-zoom-value">1.0×</output></label>
+      <p id="crop-error" class="error" role="alert"></p>
+      <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="crop-apply">使用这张图片</button></div>
+    </form>
+  </dialog>
+  <dialog id="color-dialog">
+    <form method="dialog">
+      <h2 id="color-title">常用颜色</h2>
+      <div id="swatches" class="swatch-grid" aria-label="常用色板"></div>
+      <label>自定义颜色<input type="color" id="custom-color"></label>
+      <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="apply-custom-color">应用自定义颜色</button></div>
     </form>
   </dialog>
 </body>

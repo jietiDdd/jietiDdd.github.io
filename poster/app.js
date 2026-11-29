@@ -7,7 +7,9 @@
   const palettes = {
     night: {background:'#262021', foreground:'#fff2df', accent:'#ff8969'},
     paper: {background:'#f8efe0', foreground:'#292321', accent:'#a93a27'},
-    ocean: {background:'#121e33', foreground:'#edf6ff', accent:'#75dfdc'}
+    ocean: {background:'#121e33', foreground:'#edf6ff', accent:'#75dfdc'},
+    mono: {background:'#202020', foreground:'#ffffff', accent:'#ffffff'},
+    print: {background:'#34323b', foreground:'#fffaf0', accent:'#ff8f8b'}
   };
   const fields = [
     ['rank', '名次', ['名次', '排名', '序号', 'rank', 'no']],
@@ -19,14 +21,15 @@
   ];
 
   function blankRow() {
-    return {rank:'', name:'', value:'', note:'', image:'', metrics:''};
+    return {id:'row-' + PosterEditor.uid(), rank:'', name:'', value:'', note:'', image:'', metrics:'', photoColor:''};
   }
 
   function example() {
     return {
       version: 1, template:'ranking', ratio:'wide', title:'深空观测榜',
       subtitle:'观测日志 / 五座星云的亮度评分', footer:'深空观测日志 · 示例数据',
-      unit:' 分', cover:'sample', detail:0, ...palettes.night,
+      unit:' 分', cover:'sample', coverOriginal:'', coverCrop:null, coverColor:'',
+      detail:0, fontPreset:'auto', titleFace:'', bodyFace:'', numberFace:'', designs:{}, ...palettes.night,
       rows: [
         ['1', '猎户座星云', '98', '恒星形成区'],
         ['2', '礁湖星云', '91', '发射星云'],
@@ -34,7 +37,7 @@
         ['4', '环状星云', '74', '行星状星云'],
         ['5', '蟹状星云', '69', '超新星遗迹']
       ].map(([rank, name, value, note]) => ({
-        rank, name, value, note, image:'sample', metrics:'夏季:23\n秋季:31\n冬季:36\n春季:20'
+        ...blankRow(), rank, name, value, note, image:'sample', metrics:'夏季:23\n秋季:31\n冬季:36\n春季:20'
       }))
     };
   }
@@ -64,13 +67,27 @@
     }
     if (['ranking', 'detail', 'cover', 'bars'].includes(value.template)) state.template = value.template;
     if (['wide', 'square', 'portrait'].includes(value.ratio)) state.ratio = value.ratio;
+    if (Object.hasOwn(PosterStyles.presets, value.fontPreset)) state.fontPreset = value.fontPreset;
+    for (const field of ['titleFace', 'bodyFace', 'numberFace']) {
+      if (Object.hasOwn(PosterStyles.faces, value[field])) state[field] = value[field];
+    }
     state.cover = imageSource(value.cover);
+    state.coverOriginal = imageSource(value.coverOriginal, false);
+    state.coverCrop = PosterEditor.cleanCrop(value.coverCrop);
+    state.coverColor = PosterStyles.hex(value.coverColor);
+    state.designs = PosterEditor.cleanDesigns(value.designs, imageSource);
     state.detail = Number.isInteger(value.detail) ? Math.max(0, Math.min(value.detail, value.rows.length - 1)) : 0;
-    state.rows = value.rows.map(row => ({
-      rank:String(row.rank ?? '').slice(0, 32), name:String(row.name ?? '').slice(0, 160),
-      value:String(row.value ?? '').slice(0, 50), note:String(row.note ?? '').slice(0, 600),
-      image:imageSource(row.image), metrics:String(row.metrics ?? '').slice(0, 3000)
-    }));
+    const ids = new Set();
+    state.rows = value.rows.map(row => {
+      const id = /^row-[a-f0-9]{32}$/.test(row.id) && !ids.has(row.id) ? row.id : 'row-' + PosterEditor.uid();
+      ids.add(id);
+      return {
+        id, rank:String(row.rank ?? '').slice(0, 32), name:String(row.name ?? '').slice(0, 160),
+        value:String(row.value ?? '').slice(0, 50), note:String(row.note ?? '').slice(0, 600),
+        image:imageSource(row.image), metrics:String(row.metrics ?? '').slice(0, 3000),
+        photoColor:PosterStyles.hex(row.photoColor), original:imageSource(row.original, false), crop:PosterEditor.cleanCrop(row.crop)
+      };
+    });
     return state;
   }
 
@@ -81,10 +98,12 @@
   let pendingFrame = 0;
   let saveTimer;
   let imported;
-  let editingRow = -1;
   let excelLoading;
   let visibleImages = new Set();
   const pictures = new Map();
+  let fontSignature = '';
+  let exportBusy = false;
+  let fontTimer;
 
   try {
     const saved = localStorage.getItem(key);
@@ -141,7 +160,7 @@
     const failures = records.filter(record => record.state === 'failed').length;
     const imageStatus = pending ? '正在加载配图' : failures ? failures + ' 张配图加载失败，可上传本地图片' : '';
     $('status').textContent = [message || storageStatus, imageStatus].filter(Boolean).join(' · ');
-    $('export').disabled = pending;
+    $('export').disabled = pending || exportBusy;
   }
 
   function draw() {
@@ -149,6 +168,13 @@
     const canvas = $('poster');
     const view = PosterRender.draw(canvas, project, page, loadImage);
     page = view.page;
+    editor.rendered(view);
+    const signature = JSON.stringify(view.nodes.filter(n => n.face).map(n => [n.face, n.value, n.pairs]));
+    if (signature !== fontSignature) {
+      fontSignature = signature;
+      clearTimeout(fontTimer);
+      fontTimer = setTimeout(() => loadFonts(view.nodes), 120);
+    }
     $('dimensions').textContent = canvas.width + ' × ' + canvas.height + ' px';
     $('pages').hidden = view.pageCount < 2;
     $('page-number').textContent = (page + 1) + ' / ' + view.pageCount;
@@ -161,6 +187,12 @@
       }
     }
     updateStatus();
+  }
+
+  function loadFonts(nodes) {
+    const fontReady = PosterStyles.loadFonts(nodes);
+    fontReady.then(requestDraw);
+    return fontReady;
   }
 
   function requestDraw() {
@@ -178,7 +210,10 @@
     }
     $('detail-picker').hidden = project.template !== 'detail';
     $('cover-picker').hidden = project.template !== 'cover';
-    $('clear-cover').disabled = !project.cover;
+    $('clear-cover').disabled = !project.cover && !project.coverColor;
+    for (const button of document.querySelectorAll('[data-theme-color]')) {
+      PosterStyles.colorButton(button, project[button.dataset.themeColor]);
+    }
     showDetailRows();
   }
 
@@ -216,7 +251,7 @@
         td.append(input);
       }
       const image = tr.insertCell();
-      image.append(rowButton(row.image ? '已配图' : '添加', 'edit', index, '编辑配图和明细'));
+      image.append(rowButton(row.image ? '已配图' : '编辑', 'edit', index, '编辑配图和明细'));
       tr.insertCell().append(
         rowButton('↑', 'up', index, '上移', index === 0),
         rowButton('↓', 'down', index, '下移', index === project.rows.length - 1),
@@ -263,69 +298,84 @@
     edit();
   }
 
-  async function localImage(file) {
-    if (!file || !file.type.startsWith('image/') || file.size > 18 * 1024 * 1024) {
-      throw Error('请选择 18 MB 以内的图片。');
-    }
-    const objectURL = URL.createObjectURL(file);
-    try {
-      const image = new Image();
-      image.src = objectURL;
-      await image.decode();
-      const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/webp', .82);
-    } catch {
-      throw Error('无法读取图片，请尝试 PNG、JPG 或 WebP 格式。');
-    } finally {
-      URL.revokeObjectURL(objectURL);
-    }
-  }
-
-  function openRow(index) {
-    editingRow = index;
+  function openRow(index, ratio) {
     const row = project.rows[index];
-    $('row-dialog-title').textContent = '第 ' + (index + 1) + ' 行 · 配图和明细';
-    $('row-url').value = row.image.startsWith('https:') ? row.image : '';
-    $('row-file').value = '';
-    $('row-clear').checked = false;
-    $('row-metrics').value = row.metrics;
-    $('row-error').textContent = '';
-    $('row-dialog').showModal();
-  }
-
-  $('row-save').addEventListener('click', async () => {
-    const index = editingRow;
-    const row = project.rows[index];
-    const button = $('row-save');
-    const file = $('row-file').files[0];
-    const input = $('row-url').value.trim();
-    const metrics = $('row-metrics').value.slice(0, 3000);
-    const clear = $('row-clear').checked;
-    button.disabled = true;
-    try {
-      let image = row.image.startsWith('https:') ? '' : row.image;
-      if (clear) image = '';
-      else if (file) image = await localImage(file);
-      else if (input) {
-        image = imageSource(input, false);
-        if (!image) throw Error('请输入有效的 HTTPS 图片网址。');
+    if (!row) return;
+    const view = PosterRender.layout(project, page);
+    const frame = PosterRender.scene(project, view).find(node => node.id === row.id + '-image');
+    PosterCrop.open({
+      title:'第 ' + (index + 1) + ' 行 · 配图和明细', source:row.image, name:row.name, metrics:row.metrics,
+      original:row.original, crop:row.crop, color:row.photoColor,
+      ratio:ratio || (frame ? PosterCrop.ratioOf(frame.w, frame.h) : [1,1]),
+      apply({source, original, crop, color, metrics}) {
+        if (!project.rows.includes(row)) return;
+        Object.assign(row, {image:source, original, crop, photoColor:color, metrics});
+        showRows();
+        edit();
       }
-      if (!$('row-dialog').open || project.rows[index] !== row) return;
-      Object.assign(row, {image, metrics});
-      $('row-dialog').close();
-      showRows();
-      $('rows').querySelector('[data-index="' + index + '"][data-action="edit"]').focus({preventScroll:true});
-      edit();
-    } catch (error) {
-      $('row-error').textContent = error.message;
-    } finally {
-      button.disabled = false;
+    });
+  }
+
+  function editCover(node) {
+    const frame = node || PosterRender.scene(project, PosterRender.layout(project, page)).find(element => element.id === 'cover-image');
+    PosterCrop.open({
+      title:'封面图片', source:project.cover, original:project.coverOriginal, crop:project.coverCrop,
+      color:project.coverColor, ratio:frame ? PosterCrop.ratioOf(frame.w, frame.h) : [4,5],
+      apply({source, original, crop, color}) {
+        Object.assign(project, {cover:source, coverOriginal:original, coverCrop:crop, coverColor:color});
+        showSettings();
+        edit();
+      }
+    });
+  }
+
+  function editCanvasImage(node, replace) {
+    if (node.id === 'cover-image') {
+      editCover(node);
+    } else if (node.id.startsWith('item-')) {
+      const originalItem = project.designs[PosterRender.key(project)]?.items.find(item => item.id === node.id);
+      PosterCrop.open({
+        title:'编辑画布图片', source:node.source, original:node.original, crop:node.crop,
+        color:originalItem?.color || '', ratio:PosterCrop.ratioOf(node.w, node.h),
+        apply: result => replace(node, result)
+      });
+    } else {
+      const rowId = node.id.slice(0, -'-image'.length);
+      openRow(project.rows.findIndex(row => row.id === rowId), PosterCrop.ratioOf(node.w, node.h));
+    }
+  }
+
+  function editCanvasText(node) {
+    if (['title','subtitle','footer'].includes(node.id)) {
+      $('type-settings').open = true;
+      document.querySelector('[data-field="' + node.id + '"]').focus();
+      return;
+    }
+    const match = /^(row-[a-f0-9]{32})-(rank|name|value|note)$/.exec(node.id);
+    if (!match) return;
+    const index = project.rows.findIndex(row => row.id === match[1]);
+    $('rows').querySelector('[data-row="' + index + '"][data-row-field="' + match[2] + '"]')?.focus();
+  }
+
+  const editor = PosterEditor.create({
+    project:() => project, draw:requestDraw, change:edit, editImage:editCanvasImage, editText:editCanvasText,
+    addImage(add) {
+      PosterCrop.open({title:'添加画布图片', ratio:[4,3], apply:result => add('image', result)});
     }
   });
+
+  const styleNames = Object.entries(PosterStyles.faces).map(([value, font]) => [value, font.label]);
+  PosterStyles.putOptions($('font-preset'), Object.entries(PosterStyles.presets).map(([value, [label]]) => [value, label]));
+  for (const id of ['title-font','body-font','number-font']) PosterStyles.putOptions($(id), [['', '随字体搭配'], ...styleNames]);
+  PosterStyles.putOptions($('layer-font'), styleNames);
+  for (const button of document.querySelectorAll('[data-theme-color]')) {
+    const color = button.dataset.themeColor;
+    button.onclick = () => PosterStyles.openColor(button.textContent + '颜色', project[color], value => {
+      project[color] = value;
+      PosterStyles.colorButton(button, value);
+      edit();
+    });
+  }
 
   function columnName(value) {
     return value.trim().toLowerCase().replace(/[\s_\-]/g, '');
@@ -389,7 +439,12 @@
   }
 
   document.querySelectorAll('[data-field]').forEach(input => input.addEventListener('input', () => {
-    project[input.dataset.field] = input.value;
+    const field = input.dataset.field;
+    project[field] = input.value;
+    if (field === 'fontPreset') {
+      project.titleFace = project.bodyFace = project.numberFace = '';
+      showSettings();
+    }
     edit();
   }));
   $('templates').addEventListener('click', event => {
@@ -409,31 +464,12 @@
     project.detail = Number(event.target.value);
     edit();
   });
-  $('cover-file').addEventListener('change', async event => {
-    const input = event.target;
-    if (!input.files[0]) return;
-    const current = project;
-    input.disabled = $('clear-cover').disabled = true;
-    try {
-      const source = await localImage(input.files[0]);
-      if (project === current) {
-        project.cover = source;
-        edit();
-      }
-    } catch (error) {
-      message = error.message;
-      updateStatus();
-    } finally {
-      input.value = '';
-      input.disabled = false;
-      $('clear-cover').disabled = !project.cover;
-    }
-  });
-  $('clear-cover').addEventListener('click', () => {
-    project.cover = '';
-    $('clear-cover').disabled = true;
+  $('cover-edit').onclick = () => editCover();
+  $('clear-cover').onclick = () => {
+    Object.assign(project, {cover:'', coverOriginal:'', coverCrop:null, coverColor:''});
+    showSettings();
     edit();
-  });
+  };
   $('previous').addEventListener('click', () => {page--; requestDraw();});
   $('next').addEventListener('click', () => {page++; requestDraw();});
 
@@ -490,6 +526,7 @@
     if (project.rows.length && !confirm('用示例替换当前海报和数据？')) return;
     project = example();
     page = 0;
+    editor.resetHistory();
     showSettings();
     showRows();
     edit('已载入示例');
@@ -521,10 +558,9 @@
       row.image = imageSource(row.image, false);
       return row;
     });
-    project.rows = readProject({...project, rows}).rows;
     $('mapping-dialog').close();
     $('paste-text').value = '';
-    replaceRows(project.rows, '已导入 ' + rows.length + ' 行');
+    replaceRows(readProject({...project, rows}).rows, '已导入 ' + rows.length + ' 行');
   });
   $('import').addEventListener('click', () => $('table-file').click());
   $('table-file').addEventListener('change', async event => {
@@ -553,6 +589,7 @@
       if (!confirm('用导入的文件替换当前项目？')) return;
       project = next;
       page = 0;
+      editor.resetHistory();
       showSettings();
       showRows();
       edit('已打开项目');
@@ -566,18 +603,38 @@
   $('save-project').addEventListener('click', () => {
     download(new Blob([JSON.stringify(project)], {type:'application/json'}), filename() + '.json');
   });
-  $('export').addEventListener('click', () => {
+  $('export').addEventListener('click', async () => {
+    if (exportBusy) return;
     draw();
     if ($('export').disabled) return;
+    const theme = {background:project.background, foreground:project.foreground, accent:project.accent};
     const view = PosterRender.layout(project, page);
+    const scene = PosterRender.scene(project, view);
+    const images = new Map([...pictures].filter(([, record]) => record.state === 'loaded').map(([source, record]) => [source, record.image]));
     const name = filename() + (view.pageCount > 1 ? '-' + (page + 1) : '') + '.png';
-    $('poster').toBlob(blob => {
-      if (blob) download(blob, name);
-      else {
-        message = '无法生成 PNG，请重试';
-        updateStatus();
-      }
-    }, 'image/png');
+    exportBusy = true;
+    updateStatus();
+    clearTimeout(fontTimer);
+    try {
+      let timer;
+      const complete = await Promise.race([
+        loadFonts(scene),
+        new Promise(resolve => {timer = setTimeout(() => resolve(false), 6500);})
+      ]);
+      clearTimeout(timer);
+      const output = document.createElement('canvas');
+      PosterRender.paint(output, theme, view, scene, source => images.get(source));
+      const blob = await new Promise(resolve => output.toBlob(resolve, 'image/png'));
+      if (blob) {
+        download(blob, name);
+        if (!complete) message = '已使用当前可用字体导出';
+      } else message = '无法生成 PNG，请重试';
+    } catch {
+      message = '无法生成 PNG，请重试';
+    } finally {
+      exportBusy = false;
+      updateStatus();
+    }
   });
 
   showSettings();
