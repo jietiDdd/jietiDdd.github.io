@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaf7">
+  <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
+  <title>图表海报 · Poster Studio</title>
+  <link rel="icon" href="/img/fluid.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="../charts/core.js"></script>
+  <script defer src="./render.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true">▥</span><span>Poster Studio<small>图表海报工作台</small></span></a>
+    <nav aria-label="站点导航"><a href="/">博客</a><a href="/rank/">分类与排行</a><a href="/charts/">图表工具</a></nav>
+    <div class="actions"><button id="open-project">打开项目</button><button id="save-project">保存项目</button><button id="export" class="primary">下载 PNG <span aria-hidden="true">↓</span></button></div>
+  </header>
+  <main>
+    <div class="workspace">
+      <aside class="panel templates" aria-labelledby="template-title">
+        <h2 id="template-title">海报模板</h2>
+        <div class="template-list" id="templates">
+          <button data-template="ranking" aria-pressed="true"><span class="thumb ranking" aria-hidden="true"><i></i><i></i><i></i></span><span>图文榜单<small>名次、配图和备注</small></span></button>
+          <button data-template="detail" aria-pressed="false"><span class="thumb detail" aria-hidden="true"><i></i><i></i><i></i></span><span>详情卡片<small>单项配图和明细</small></span></button>
+          <button data-template="cover" aria-pressed="false"><span class="thumb cover" aria-hidden="true"><i></i><i></i><i></i></span><span>封面榜单<small>主视觉和多项排名</small></span></button>
+          <button data-template="bars" aria-pressed="false"><span class="thumb bars" aria-hidden="true"><i></i><i></i><i></i></span><span>条形图<small>比较数值大小</small></span></button>
+        </div>
+      </aside>
+      <section class="panel preview" aria-labelledby="preview-title">
+        <div class="panel-head"><h2 id="preview-title">画布预览</h2><span id="dimensions" class="muted"></span></div>
+        <div class="stage"><canvas id="poster" role="img" aria-label="海报预览"></canvas></div>
+        <div class="preview-footer"><span id="status" role="status" class="muted"></span><div id="pages" class="pages" hidden><button id="previous" aria-label="上一张">‹</button><span id="page-number"></span><button id="next" aria-label="下一张">›</button></div></div>
+      </section>
+      <aside class="panel settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">画布设置</h2>
+        <label>标题<input data-field="title" maxlength="100"></label>
+        <label>副标题<input data-field="subtitle" maxlength="150"></label>
+        <div class="field-pair">
+          <label>尺寸<select data-field="ratio"><option value="wide">横版 16:9</option><option value="square">方形 1:1</option><option value="portrait">竖版 4:5</option></select></label>
+          <label>数值单位<input data-field="unit" maxlength="15" placeholder="分"></label>
+        </div>
+        <label>页脚<input data-field="footer" maxlength="150"></label>
+        <label id="detail-picker" hidden>展示条目<select id="detail-row"></select></label>
+        <div id="cover-picker" hidden><label>封面图片<input id="cover-file" type="file" accept="image/*"></label><button id="clear-cover">移除封面</button></div>
+        <fieldset><legend>画布配色</legend>
+          <div class="palettes">
+            <button data-palette="night" aria-label="夜色" title="夜色"></button>
+            <button data-palette="paper" aria-label="暖白" title="暖白"></button>
+            <button data-palette="ocean" aria-label="深海" title="深海"></button>
+          </div>
+          <div class="color-fields"><label>背景<input type="color" data-field="background"></label><label>文字<input type="color" data-field="foreground"></label><label>强调<input type="color" data-field="accent"></label></div>
+        </fieldset>
+      </aside>
+      <section class="panel data-panel" aria-labelledby="data-title">
+        <div class="panel-head">
+          <div><h2 id="data-title">数据表</h2><p id="row-count" class="muted"></p></div>
+          <div class="actions"><button id="example">载入示例</button><button id="paste-open">粘贴表格</button><button id="import">导入 CSV / Excel</button><button id="add" class="subtle">＋ 添加行</button></div>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="可编辑数据表">
+          <table>
+            <thead><tr><th scope="col">名次</th><th scope="col">名称</th><th scope="col">数值</th><th scope="col">备注</th><th scope="col">配图</th><th scope="col">操作</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="data-footer"><button id="sort">按数值降序重排名次</button><button id="clear">清空数据</button></div>
+      </section>
+    </div>
+  </main>
+  <input type="file" id="table-file" accept=".csv,.tsv,.txt,.xlsx,.xls" hidden>
+  <input type="file" id="project-file" accept=".json,application/json" hidden>
+  <dialog id="paste-dialog">
+    <form method="dialog">
+      <h2>粘贴表格</h2>
+      <label>包含表头的表格文本<textarea id="paste-text" rows="7" placeholder="名次,名称,数值,备注"></textarea></label>
+      <p class="error" id="paste-error" role="alert"></p>
+      <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="paste-next">匹配列</button></div>
+    </form>
+  </dialog>
+  <dialog id="mapping-dialog">
+    <form method="dialog">
+      <h2>匹配导入列</h2>
+      <p class="muted" id="mapping-count"></p>
+      <div class="mapping-fields" id="mapping-fields"></div>
+      <p class="muted">导入即替换数据表。配图列可填图片网址，详情卡的明细列可填“第1卷:12 | 第2卷:24”。</p>
+      <p class="error" id="mapping-error" role="alert"></p>
+      <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="mapping-confirm">导入数据</button></div>
+    </form>
+  </dialog>
+  <dialog id="row-dialog">
+    <form method="dialog">
+      <h2 id="row-dialog-title">编辑条目</h2>
+      <label>图片网址<input type="url" id="row-url" placeholder="https://…"></label>
+      <label>上传本地图片<input type="file" id="row-file" accept="image/*"></label>
+      <label class="checkbox"><input type="checkbox" id="row-clear">移除配图</label>
+      <label>详情卡明细（最多 24 项，每行填“名称:数值”）<textarea rows="6" id="row-metrics" placeholder="第1卷:12"></textarea></label>
+      <p class="error" id="row-error" role="alert"></p>
+      <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="row-save">应用</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
