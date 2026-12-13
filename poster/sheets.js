@@ -13,6 +13,8 @@
         const sheet={name:String(s.name).slice(0,150),rows:cleanRows(s.rows)};
         if(Array.isArray(s.noteHeaders)) {
           sheet.noteHeaders=s.noteHeaders.map(h=>String(h));
+          sheet.hiddenHeaders=Array.isArray(s.hiddenHeaders)
+            ? s.hiddenHeaders.filter(i=>valid(i,sheet.noteHeaders.length)) : [];
           sheet.noteOrder=Array.isArray(s.noteOrder)
             ? [...new Set(s.noteOrder.filter(i=>valid(i,sheet.noteHeaders.length)))] : [];
         }

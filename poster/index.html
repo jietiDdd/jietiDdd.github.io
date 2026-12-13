@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=6">
+  <link rel="stylesheet" href="./style.css?v=7">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=6"></script>
-  <script defer src="./render.js?v=6"></script>
-  <script defer src="./crop.js?v=6"></script>
-  <script defer src="./editor.js?v=6"></script>
-  <script defer src="./portraits.js?v=6"></script>
-  <script defer src="./sheets.js?v=6"></script>
-  <script defer src="./app.js?v=6"></script>
+  <script defer src="./styles.js?v=7"></script>
+  <script defer src="./render.js?v=7"></script>
+  <script defer src="./crop.js?v=7"></script>
+  <script defer src="./editor.js?v=7"></script>
+  <script defer src="./portraits.js?v=7"></script>
+  <script defer src="./sheets.js?v=7"></script>
+  <script defer src="./app.js?v=7"></script>
 </head>
 <body>
   <header class="top">
@@ -177,7 +177,7 @@
       <div class="mapping-fields" id="mapping-fields"></div>
       <section class="note-options">
         <div><strong>备注（可多选）</strong><button id="notes-clear" type="button">清空选择</button></div>
-        <p class="muted">每列显示一行“列头：内容”，按勾选顺序排列，跳过空值。</p>
+        <p class="muted">按勾选顺序逐行显示，空值自动跳过。取消某项的“显示列头”可只显示内容。</p>
         <div id="notes-columns" class="note-columns"></div>
         <output class="note-preview" id="notes-preview"></output>
       </section>
@@ -201,7 +201,7 @@
       <h2 id="notes-title">选择备注列</h2>
       <section class="note-options">
         <div><strong>备注（可多选）</strong><button id="change-notes-clear" type="button">清空选择</button></div>
-        <p class="muted">每列显示一行“列头：内容”，按勾选顺序排列，跳过空值。</p>
+        <p class="muted">按勾选顺序逐行显示，空值自动跳过。取消某项的“显示列头”可只显示内容。</p>
         <div id="change-notes-columns" class="note-columns"></div>
         <output class="note-preview" id="change-notes-preview"></output>
       </section>

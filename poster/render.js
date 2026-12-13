@@ -15,7 +15,7 @@
       font(Math.max(min, size * maxWidth / ctx.measureText(label).width));
     }
     let visible = label;
-    if (ctx.measureText(label).width > maxWidth) {
+    if (min > 0 && ctx.measureText(label).width > maxWidth) {
       const chars = Array.from(label);
       let low = 0;
       let high = chars.length;
@@ -266,18 +266,47 @@
   }
 
   function drawMetrics(ctx, node, theme) {
-    const columns = Math.min(node.pairs.length,Math.max(12,Math.ceil(Math.sqrt(node.pairs.length*node.w/node.h))));
-    const tileW = node.w / columns;
-    const tileH = node.h / Math.ceil(node.pairs.length / columns);
-    rect(ctx,node.x,node.y,node.w,node.h,'#ffffff');
-    node.pairs.forEach(([label, value], i) => {
-      const x = node.x + i % columns * tileW;
-      const y = node.y + Math.floor(i / columns) * tileH;
-      rect(ctx,x+1,y+1,tileW-1,tileH*.37-1,node.color);
-      rect(ctx,x+1,y+tileH*.37+1,tileW-1,tileH*.63-1,'#f3d49e');
-      fitText(ctx,label,x+tileW/2,y+tileH*.19,Math.max(.1,tileW-3),Math.min(13,tileH*.28),PosterStyles.ink(node.color),{align:'center',family:PosterStyles.faces.black.family});
-      fitText(ctx,value,x+tileW/2,y+tileH*.68,Math.max(.1,tileW-3),Math.min(27,tileH*.48),'#141414',{align:'center',family:PosterStyles.faces[node.face].family});
-    });
+    const count=node.pairs.length;
+    if(!count) return;
+    // Balance the bands before computing cell widths (16 -> 8 + 8).
+    const capacity=Math.max(12,Math.ceil(Math.sqrt(count*node.w/node.h)));
+    const bands=count<=24 ? Math.ceil(count/12) : Math.max(3,Math.ceil(count/capacity));
+    const columns=Math.ceil(count/bands);
+    const w=node.w/columns, h=node.h/bands;
+    const header=h*.37;
+    const rule=Math.min(1,w*.08,h*.07);
+    const labelColor=PosterStyles.ink(node.color);
+    const labelStyle={align:'center',min:0,family:PosterStyles.faces.black.family};
+    const numberStyle={align:'center',min:0,family:PosterStyles.faces[node.face].family};
+    ctx.save();
+    ctx.font='700 27px '+numberStyle.family;
+    const maxScoreWidth=node.pairs.reduce((width,pair)=>Math.max(width,ctx.measureText(pair[1]).width),1);
+    const scoreSize=Math.min(27,h*.48,27*w*.86/maxScoreWidth);
+    ctx.strokeStyle='#fff';
+    ctx.lineWidth=rule;
+    for(let i=0;i<bands*columns;i++) {
+      const x=node.x+i%columns*w;
+      const y=node.y+Math.floor(i/columns)*h;
+      rect(ctx,x,y,w,header,node.color);
+      rect(ctx,x,y+header,w,h-header,'#f3d49e');
+      ctx.beginPath();
+      ctx.rect(x,y,w,h);
+      ctx.moveTo(x,y+header);
+      ctx.lineTo(x+w,y+header);
+      const pair=node.pairs[i];
+      if(!pair) {
+        // Distinguish unused slots from real entries with a missing score.
+        ctx.moveTo(x,y);
+        ctx.lineTo(x+w,y+header);
+        ctx.moveTo(x,y+header);
+        ctx.lineTo(x+w,y+h);
+      }
+      ctx.stroke();
+      if(!pair) continue;
+      fitText(ctx,pair[0],x+w/2,y+header/2,w*.89,Math.min(13,h*.28),labelColor,labelStyle);
+      fitText(ctx,pair[1],x+w/2,y+(header+h)/2,w*.88,scoreSize,'#141414',numberStyle);
+    }
+    ctx.restore();
   }
 
   function paintingText(ctx, node) {

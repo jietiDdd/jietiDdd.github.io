@@ -496,14 +496,16 @@
   $('notes-edit').onclick=()=>{
     const sheet=project.book.sheets[project.route.sheet];
     const order=[...sheet.noteOrder];
+    const hidden=new Set(sheet.hiddenHeaders);
     const sample=sheet.rows[project.route.start]?.noteCells || [];
     $('notes-title').textContent='备注列 · '+sheet.name;
-    noteChooser('change-notes',sheet.noteHeaders,order,i=>sample[i]);
+    noteChooser('change-notes',sheet.noteHeaders,order,i=>sample[i],hidden);
     $('apply-notes').onclick=()=>{
       sheet.noteOrder=order;
+      sheet.hiddenHeaders=[...hidden];
       for(const row of sheet.rows) {
         if(!row.noteCells) continue;
-        row.note=order.length?noteText(sheet.noteHeaders,order,i=>row.noteCells[i]):row.originalNote;
+        row.note=order.length?noteText(sheet.noteHeaders,order,i=>row.noteCells[i],hidden):row.originalNote;
       }
       $('notes-dialog').close();
       showRows();
@@ -578,27 +580,29 @@
     edit('已更新详情表格');
   };
 
-  function noteText(headers, order, get) {
+  function noteText(headers, order, get, hidden) {
     const lines=[];
     for(const i of order) {
       const value=String(get(i)??'').replace(/[\r\n]+/g,' ').trim();
       if(!value) continue;
       const label=headers[i].replace(/[\r\n]+/g,' ').trim().replace(/[:：]+$/,'');
-      lines.push(label+'：'+value);
+      lines.push(hidden.has(i) ? value : label+'：'+value);
     }
     return lines.join('\n');
   }
 
-  function noteChooser(prefix,headers,order,get,single) {
+  function noteChooser(prefix,headers,order,get,hidden,single) {
     const boxes=[];
     function preview() {
       if(single) single.disabled=order.length>0;
       const output=$(prefix+'-preview');
-      output.textContent=order.length ? noteText(headers,order,get)||'本行所选列均为空'
+      output.textContent=order.length ? noteText(headers,order,get,hidden)||'本行所选列均为空'
         : single ? '勾选后预览第一行备注' : '将恢复导入时的单列备注';
       boxes.forEach((box,i)=>{
         const n=order.indexOf(i);
         box.input.checked=n>=0;
+        box.toggle.hidden=n<0;
+        box.show.checked=!hidden.has(i);
         box.badge.textContent=n>=0?String(n+1):'';
       });
     }
@@ -606,7 +610,18 @@
       const label=document.createElement('label');
       const input=document.createElement('input');
       const badge=document.createElement('b');
-      boxes.push({input,badge});
+      const line=document.createElement('div');
+      const toggle=document.createElement('label');
+      const show=document.createElement('input');
+      show.type='checkbox';
+      show.setAttribute('aria-label',header+' · 显示列头');
+      show.onchange=()=>{
+        if(show.checked) hidden.delete(i);
+        else hidden.add(i);
+        preview();
+      };
+      toggle.append(show,'显示列头');
+      boxes.push({input,badge,toggle,show});
       input.type='checkbox';
       input.onchange=()=>{
         if(input.checked) order.push(i);
@@ -614,7 +629,8 @@
         preview();
       };
       label.append(input,header,badge);
-      return label;
+      line.append(label,toggle);
+      return line;
     }));
     $(prefix+'-clear').onclick=()=>{order.length=0;preview();};
     preview();
@@ -631,7 +647,7 @@
     headers.forEach((h,i)=>{
       if(!Object.values(map).includes(i) && /卷|巻|^vol\.?\d|^第?\d+期/.test(h)) cols.add(i);
     });
-    return {...data,map,cols,name,include:true,notes:[],retain:false};
+    return {...data,map,cols,name,include:true,notes:[],hidden:new Set(),retain:false};
   }
 
   function refreshPrimary() {
@@ -668,7 +684,7 @@
     $('more-columns').open=!!s.cols.size;
     $('retain-columns').checked=s.retain;
     $('retain-columns').onchange=e=>{s.retain=e.target.checked;};
-    noteChooser('notes',s.headers,s.notes,i=>s.rows[0][s.indices[i]],single);
+    noteChooser('notes',s.headers,s.notes,i=>s.rows[0][s.indices[i]],s.hidden,single);
   }
   function offerMapping({list,skipped=[]}) {
     imported=list.map(prepareSheet);
@@ -688,6 +704,7 @@
     const kept=s.retain?s.headers.map((_,i)=>i):[...s.notes].sort((a,b)=>a-b);
     s.noteHeaders=kept.map(i=>s.headers[i]);
     s.noteOrder=s.notes.map(i=>kept.indexOf(i));
+    s.hiddenHeaders=kept.flatMap((i,j)=>s.hidden.has(i)?[j]:[]);
     const metrics=Array.from(s.cols).sort((a,b)=>a-b);
     const rows=s.rows.map(values=>{
       const get=i=>String(values[s.indices[i]]??'');
@@ -696,7 +713,7 @@
       if(kept.length) {
         row.originalNote=row.note;
         row.noteCells=kept.map(get);
-        if(s.notes.length) row.note=noteText(s.headers,s.notes,get);
+        if(s.notes.length) row.note=noteText(s.headers,s.notes,get,s.hidden);
       }
       const pairs=PosterRender.metricPairs(row.metrics);
       for(const i of metrics) {
@@ -857,7 +874,7 @@
         while(names.has(name)) name=base+' ('+(i++)+')';
         names.add(name);
         const rows=mappedRows(s);
-        return {name,rows,noteHeaders:s.noteHeaders,noteOrder:s.noteOrder};
+        return {name,rows,noteHeaders:s.noteHeaders,noteOrder:s.noteOrder,hiddenHeaders:s.hiddenHeaders};
       });
       const sheet=project.book.sheets.length+included.indexOf(selected);
       const scope=$('scope').value;
