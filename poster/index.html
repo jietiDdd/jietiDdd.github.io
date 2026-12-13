@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=4">
+  <link rel="stylesheet" href="./style.css?v=5">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=4"></script>
-  <script defer src="./render.js?v=4"></script>
-  <script defer src="./crop.js?v=4"></script>
-  <script defer src="./editor.js?v=4"></script>
-  <script defer src="./portraits.js?v=4"></script>
-  <script defer src="./sheets.js?v=4"></script>
-  <script defer src="./app.js?v=4"></script>
+  <script defer src="./styles.js?v=5"></script>
+  <script defer src="./render.js?v=5"></script>
+  <script defer src="./crop.js?v=5"></script>
+  <script defer src="./editor.js?v=5"></script>
+  <script defer src="./portraits.js?v=5"></script>
+  <script defer src="./sheets.js?v=5"></script>
+  <script defer src="./app.js?v=5"></script>
 </head>
 <body>
   <header class="top">
@@ -96,11 +96,11 @@
             <div class="bind-head"><b>数据来源</b><button id="import-here">导入表格</button></div>
             <label>模板默认表<select id="template-sheet"></select></label>
             <div class="field-pair">
-              <label>海报页<select id="jump-page"></select></label>
+              <label>海报页<select id="jump-page"></select><input type="number" min="1" step="1" id="jump-page-number" hidden></label>
               <button id="extra-page">＋ 新增页</button>
             </div>
             <label>仅此页使用<select id="page-sheet"></select></label>
-            <label id="start-field">从哪一行展示<select id="start-row"></select></label>
+            <label id="start-field">从哪一行展示<select id="start-row"></select><input type="number" min="1" step="1" id="start-row-number" hidden></label>
             <p class="muted" id="source-info"></p>
             <p id="blank-hint" class="muted" hidden>添加文字后用 {名称}、{数值}、{名次}、{备注} 引用本页首行。用 {名称2} 引用第二行。</p>
           </section>
@@ -111,7 +111,7 @@
           <label>尺寸<select data-field="ratio"><option value="wide">横版 16:9</option><option value="square">方形 1:1</option><option value="portrait">竖版 4:5</option></select></label>
           <label>数值单位<input data-field="unit" maxlength="15" placeholder="分"></label>
         </div>
-        <label id="detail-picker" hidden>展示条目<select id="detail-row"></select></label>
+        <label id="detail-picker" hidden>展示条目<select id="detail-row"></select><input type="number" min="1" step="1" id="detail-row-number" hidden></label>
         <button id="metrics-edit" hidden>编辑详情表格</button>
         <div id="cover-picker" class="field-pair" hidden><button id="cover-edit">编辑封面</button><button id="clear-cover">移除封面</button></div>
         <fieldset><legend>画布配色</legend>
@@ -139,6 +139,12 @@
         <div class="panel-head">
           <div><h2 id="data-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4H21V20H3Z M3 10H21 M3 15H21 M10 4V20"/></svg>数据表</h2><p id="row-count" class="muted"></p></div>
           <div class="actions"><button id="example">载入示例</button><button id="paste-open">粘贴表格</button><button id="import">导入 CSV / Excel</button><button id="add" class="primary">＋ 添加行</button></div>
+        </div>
+        <div id="data-pager" hidden>
+          <button id="data-prev">上一批</button>
+          <label>数据页<input id="data-jump" type="number" min="1" step="1"></label>
+          <span class="muted" id="data-range"></span>
+          <button id="data-next">下一批</button>
         </div>
         <div class="table-scroll" tabindex="0" role="region" aria-label="可编辑数据表">
           <table>
@@ -169,7 +175,7 @@
       <p class="muted" id="mapping-count"></p>
       <div class="mapping-fields" id="mapping-fields"></div>
       <p class="muted">配图支持 HTTPS 网址。明细可填“第1卷:12 | 第2卷:24”，也可直接勾选各卷对应的列。</p>
-      <details id="more-columns"><summary>详情表格列（最多 24 列）</summary><div id="metric-cols"></div></details>
+      <details id="more-columns"><summary>详情表格列</summary><div id="metric-cols"></div></details>
       <hr>
       <label>优先使用<select id="primary-sheet"></select></label>
       <label>应用到<select id="scope">
@@ -186,7 +192,7 @@
     <form method="dialog">
       <h2 id="metrics-title">详情表格</h2>
       <div class="field-pair"><label>从工作表填入名称和数值<select id="metric-source"></select></label>
-        <button type="button" id="fill-metrics">填入前 24 行</button></div>
+        <button type="button" id="fill-metrics">填入全部行</button></div>
       <p class="muted">每行对应一格，可从 Excel 粘贴两列。留空时自动展示名次与数值。</p>
       <div id="metric-grid"></div>
       <button type="button" id="metric-add">＋ 添加一格</button>
@@ -205,7 +211,7 @@
       <div class="photo-actions"><button type="button" id="photo-recrop">重新裁剪</button><button type="button" id="photo-remove">移除图片</button><button type="button" class="color-choice" id="photo-color">无图底色</button></div>
       <label>图片网址<input type="url" id="row-url" placeholder="https://…"></label>
       <button type="button" id="crop-url">裁剪网址图片</button>
-      <label id="row-metrics-label">详情卡明细（最多 24 项，每行填“名称:数值”）<textarea rows="4" id="row-metrics" maxlength="3000" placeholder="第1卷:12"></textarea></label>
+      <label id="row-metrics-label">详情卡明细（每行填“名称:数值”）<textarea rows="4" id="row-metrics" placeholder="第1卷:12"></textarea></label>
       <p class="error" id="row-error" role="alert"></p>
       <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="row-save">应用</button></div>
     </form>

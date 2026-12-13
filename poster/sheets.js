@@ -14,10 +14,13 @@
       if (ok(saved.defaultSheet)) book.defaultSheet=saved.defaultSheet;
       for (const t of templates) {
         if (ok(saved.templates?.[t])) book.templates[t]=saved.templates[t];
-        if (valid(saved.positions?.[t],300)) book.positions[t]=saved.positions[t];
-        for (let i=0;i<300;i++) {
-          const k=key(t,i), v=saved.pages?.[k];
-          if (v && ok(v.sheet) && valid(v.start,300)) book.pages[k]={sheet:v.sheet,start:v.start};
+        if (valid(saved.positions?.[t],Number.MAX_SAFE_INTEGER)) book.positions[t]=saved.positions[t];
+      }
+      for(const [k,v] of Object.entries(saved.pages||{})) {
+        const [t,i]=k.split(':');
+        if(templates.includes(t) && key(t,Number(i))===k && valid(Number(i),Number.MAX_SAFE_INTEGER)
+          && v && ok(v.sheet) && valid(v.start,Number.MAX_SAFE_INTEGER)) {
+          book.pages[k]={sheet:v.sheet,start:v.start};
         }
       }
     } else {
@@ -72,10 +75,20 @@
     for(const name of workbook.SheetNames) {
       const sheet=workbook.Sheets[name];
       try {
-        if(!sheet?.['!ref']) throw Error('空表');
-        const {s,e}=XLSX.utils.decode_range(sheet['!ref']);
-        if(e.r-s.r>300 || e.c-s.c>=30) throw Error('超过 300 行数据或 30 列');
-        const matrix=XLSX.utils.sheet_to_json(sheet,{header:1,raw:false,defval:'',blankrows:false});
+        // !ref can extend all the way to XFD1048576 due to formatting.
+        // Read stored values in sheet order without allocating that rectangle.
+        const byRow=new Map();
+        for(const address of Object.keys(sheet||{})) {
+          if(!/^[A-Z]+[1-9]\d*$/.test(address)) continue;
+          const cell=sheet[address];
+          if(cell?.v==null || cell.t==='z') continue;
+          const value=XLSX.utils.format_cell(cell);
+          if(!String(value).trim()) continue;
+          const {r,c}=XLSX.utils.decode_cell(address);
+          if(!byRow.has(r)) byRow.set(r,[]);
+          byRow.get(r)[c]=value;
+        }
+        const matrix=Array.from(byRow.keys()).sort((a,b)=>a-b).map(r=>byRow.get(r));
         if(matrix.length<2) throw Error('缺少数据行');
         list.push({name,matrix});
       } catch(error) {skipped.push(name+'（'+error.message+'）');}
@@ -83,5 +96,23 @@
     if(!list.length) throw Error('没有可用工作表。'+skipped.join('、'));
     return {list,skipped};
   }
-  window.PosterSheets={attach,activate,bind,worksheets};
+  // Keep sparse columns sparse. Only the selected fields need to be read.
+  function normalize(matrix) {
+    const columns=new Set(), rows=[];
+    for(const row of matrix) {
+      let used=false;
+      row.forEach((v,i)=>{
+        if(!String(v??'').trim()) return;
+        columns.add(i);
+        used=true;
+      });
+      if(used) rows.push(row);
+    }
+    const header=rows.shift();
+    if(!rows.length) throw Error('请在表头下添加至少一行数据。');
+    const indices=Array.from(columns).sort((a,b)=>a-b);
+    const headers=indices.map(i=>String(header[i]??'').trim()||'列 '+(i+1));
+    return {headers,indices,rows};
+  }
+  window.PosterSheets={attach,activate,bind,worksheets,normalize};
 })();

@@ -118,7 +118,7 @@
       const separator = line.search(/[:：]/);
       if (separator < 0) return [line.trim(), ''];
       return [line.slice(0, separator).trim(), line.slice(separator + 1).trim()];
-    }).filter(pair => pair[0]).slice(0, 24);
+    }).filter(pair => pair[0]);
   }
 
   function layout(project, requestedPage) {
@@ -220,8 +220,8 @@
       text('footer','页脚',theme.footer,12,H-67,776,57,26,fg,'center',titleFace);
     } else if (theme.template==='bars' && rows.length) {
       const values = theme.rows.map(row => ChartCore.num(row.value)).filter(n => n !== null);
-      const lo = Math.min(0, ...values);
-      const hi = Math.max(0, ...values);
+      const lo = values.reduce((a,b)=>Math.min(a,b),0);
+      const hi = values.reduce((a,b)=>Math.max(a,b),0);
       const scale = Math.max(1, Math.abs(lo), Math.abs(hi));
       const range = hi / scale - lo / scale || 1;
       const zero = 230 - lo / scale / range * 384;
@@ -266,7 +266,7 @@
   }
 
   function drawMetrics(ctx, node, theme) {
-    const columns = Math.min(node.pairs.length,12);
+    const columns = Math.min(node.pairs.length,Math.max(12,Math.ceil(Math.sqrt(node.pairs.length*node.w/node.h))));
     const tileW = node.w / columns;
     const tileH = node.h / Math.ceil(node.pairs.length / columns);
     rect(ctx,node.x,node.y,node.w,node.h,'#ffffff');
@@ -275,8 +275,8 @@
       const y = node.y + Math.floor(i / columns) * tileH;
       rect(ctx,x+1,y+1,tileW-1,tileH*.37-1,node.color);
       rect(ctx,x+1,y+tileH*.37+1,tileW-1,tileH*.63-1,'#f3d49e');
-      fitText(ctx,label,x+tileW/2,y+tileH*.19,tileW-3,Math.min(13,tileH*.28),PosterStyles.ink(node.color),{align:'center',family:PosterStyles.faces.black.family});
-      fitText(ctx,value,x+tileW/2,y+tileH*.68,tileW-3,Math.min(27,tileH*.48),'#141414',{align:'center',family:PosterStyles.faces[node.face].family});
+      fitText(ctx,label,x+tileW/2,y+tileH*.19,Math.max(.1,tileW-3),Math.min(13,tileH*.28),PosterStyles.ink(node.color),{align:'center',family:PosterStyles.faces.black.family});
+      fitText(ctx,value,x+tileW/2,y+tileH*.68,Math.max(.1,tileW-3),Math.min(27,tileH*.48),'#141414',{align:'center',family:PosterStyles.faces[node.face].family});
     });
   }
 

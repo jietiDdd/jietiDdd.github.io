@@ -53,7 +53,7 @@
     for (const [key, design] of Object.entries(raw)) {
       if (!/^(ranking|detail|cover|bars|blank)-(wide|square|portrait)$/.test(key) || !design || typeof design !== 'object') continue;
       const edits = {};
-      for (const [id, edit] of Object.entries(design.edits || {}).slice(0, 3600)) {
+      for (const [id, edit] of Object.entries(design.edits || {})) {
         if (/^[a-z][a-z0-9-]{0,75}$/.test(id) && id !== 'constructor') edits[id] = cleanEdit(edit);
       }
       const ids = new Set();
@@ -63,7 +63,7 @@
         ids.add(item.id);
         const node = {
           id:item.id, label:String(item.label ?? '').slice(0, 100), kind:item.kind,
-          x:0, y:0, w:100, h:60, color:'#d32f36', ...cleanEdit(item), page:clamp(Math.floor(item.page), 0, 299)
+          x:0, y:0, w:100, h:60, color:'#d32f36', ...cleanEdit(item), page:clamp(Math.floor(item.page), 0, Number.MAX_SAFE_INTEGER-1)
         };
         delete node.hidden;
         if (item.kind === 'text') Object.assign(node, {value:String(item.value ?? '').slice(0, 600), size:node.size || 32, align:node.align || 'left', face:node.face || 'song'});

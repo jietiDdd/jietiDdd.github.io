@@ -229,7 +229,7 @@
     const keepCrop = source === photo.source;
     const result = {
       source, original:keepCrop ? photo.original : '', crop:keepCrop ? photo.crop || null : null, color:photo.color,
-      metrics:photo.metrics === null ? null : $('row-metrics').value.slice(0, 3000)
+      metrics:photo.metrics === null ? null : $('row-metrics').value
     };
     photoDialog.close();
     photo.apply(result);

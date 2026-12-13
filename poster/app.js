@@ -3,7 +3,8 @@
 
   const $ = id => document.getElementById(id);
   const key = 'jietiddd:poster-studio:v1';
-  const maxRows = 300;
+  const batchSize = 100;
+  let batchStart = 0;
   const palettes = {
     night: {background:'#262021', foreground:'#fff2df', accent:'#ff8969'},
     paper: {background:'#f8efe0', foreground:'#292321', accent:'#a93a27'},
@@ -67,7 +68,7 @@
   }
   function legacy(value) {
     if (!value || value.version !== 1 || !Array.isArray(value.rows) ||
-        value.rows.length > maxRows || value.rows.some(row => !row || Array.isArray(row) || typeof row !== 'object')) {
+        value.rows.some(row => !row || Array.isArray(row) || typeof row !== 'object')) {
       throw Error('无法读取海报项目，请选择此页面导出的 JSON 文件。');
     }
     const state = example();
@@ -97,7 +98,7 @@
       return {
         id, rank:String(row.rank ?? '').slice(0, 32), name:String(row.name ?? '').slice(0, 160),
         value:String(row.value ?? '').slice(0, 50), note:String(row.note ?? '').slice(0, 600),
-        image:imageSource(row.image), metrics:String(row.metrics ?? '').slice(0, 3000),
+        image:imageSource(row.image), metrics:String(row.metrics ?? ''),
         photoColor:PosterStyles.hex(row.photoColor), original:imageSource(row.original, false), crop:PosterEditor.cleanCrop(row.crop)
       };
     });
@@ -131,6 +132,7 @@
       localStorage.setItem(key, JSON.stringify(project));
       storageStatus = '草稿已保存在此浏览器';
     } catch {
+      message='';
       storageStatus = '本地草稿保存失败，请下载项目 JSON';
     }
   }
@@ -231,11 +233,34 @@
     showDetailRows();
   }
 
+  // For very large lists keep the number field instead of building thousands
+  // of options on each edit. Both controls use the same zero-based model.
+  function chooseIndex(id,count,index,label) {
+    const picker=$(id), input=$(id+'-number');
+    picker.hidden=count>1500;
+    input.hidden=!picker.hidden;
+    if(picker.hidden) {
+      picker.replaceChildren();
+      input.max=String(count);
+      input.value=String(index+1);
+      input.onchange=()=>{
+        if(input.value && input.checkValidity()) {
+          picker.onchange({target:{value:input.valueAsNumber-1}});
+        } else input.value=String(index+1);
+      };
+    } else {
+      picker.replaceChildren(...Array.from({length:count},(_,i)=>new Option(label(i),i)));
+      picker.value=String(index);
+      picker.disabled=!count;
+    }
+  }
+
   function showDetailRows() {
-    const picker = $('detail-row');
-    picker.replaceChildren(...project.rows.map((row, index) => new Option(row.rank ? row.rank + ' · ' + row.name : (row.name || '第 ' + (index + 1) + ' 行'), index)));
-    picker.disabled = !project.rows.length;
-    picker.value = String(project.detail);
+    if(project.template!=='detail') return;
+    chooseIndex('detail-row',project.rows.length,project.detail,i=>{
+      const row=project.rows[i];
+      return row.rank ? row.rank+' · '+row.name : row.name||'第 '+(i+1)+' 行';
+    });
   }
 
   function rowButton(label, action, index, description, disabled = false) {
@@ -248,9 +273,23 @@
     return button;
   }
 
-  function showRows() {
+  $('data-prev').onclick=()=>showRows(batchStart-batchSize);
+  $('data-next').onclick=()=>showRows(batchStart+batchSize);
+  $('data-jump').onchange=e=>showRows((Math.floor(Number(e.target.value)||1)-1)*batchSize);
+  function showRows(anchor=project.route.start) {
+    const total=project.rows.length;
+    const last=Math.max(0,total-1);
+    batchStart=Math.floor(Math.max(0,Math.min(anchor,last))/batchSize)*batchSize;
+    const end=Math.min(total,batchStart+batchSize);
+    $('data-pager').hidden=total<=batchSize;
+    $('data-prev').disabled=batchStart===0;
+    $('data-next').disabled=end===total;
+    $('data-jump').max=Math.ceil(total/batchSize);
+    $('data-jump').value=1+batchStart/batchSize;
+    $('data-range').textContent='共 '+Math.ceil(total/batchSize)+' 页 · 第 '+(batchStart+1)+'–'+end+' 行';
     const fragment = document.createDocumentFragment();
-    project.rows.forEach((row, index) => {
+    for(let index=batchStart;index<end;index++) {
+      const row=project.rows[index];
       const tr = document.createElement('tr');
       for (const [field, label, limit] of [['rank', '名次', 32], ['name', '名称', 160], ['value', '数值', 50], ['note', '备注', 600]]) {
         const td = tr.insertCell();
@@ -280,10 +319,10 @@
         rowButton('删除', 'delete', index, '删除')
       );
       fragment.append(tr);
-    });
+    }
     $('rows').replaceChildren(fragment);
     showBindings();
-    $('add').disabled = project.rows.length >= maxRows;
+
     $('clear').disabled = !project.rows.length;
     $('sort').disabled = !project.rows.length;
     showDetailRows();
@@ -311,7 +350,7 @@
     const [row] = project.rows.splice(index, 1);
     project.rows.splice(next, 0, row);
     PosterSheets.activate(project,page);
-    showRows();
+    showRows(next);
     $('rows').querySelector('[data-index="' + next + '"][data-action="edit"]').focus({preventScroll:true});
     edit();
   }
@@ -328,7 +367,7 @@
       apply({source, original, crop, color, metrics}) {
         if (!project.rows.includes(row)) return;
         Object.assign(row, {image:source, original, crop, photoColor:color, metrics});
-        showRows();
+        showRows(index);
         edit();
       }
     });
@@ -370,7 +409,12 @@
     const match = /^(row-[a-f0-9]{32})-(rank|name|value|note)$/.exec(node.id);
     if (!match) return;
     const index = project.rows.findIndex(row => row.id === match[1]);
-    return $('rows').querySelector('[data-row="' + index + '"][data-row-field="' + match[2] + '"]');
+    const field=$('rows').querySelector('[data-row="' + index + '"][data-row-field="' + match[2] + '"]');
+    if(field || index<0) return field;
+    // A canvas element may belong to another table batch.
+    const key=match[2], row=project.rows[index];
+    return {value:row[key],maxLength:{rank:32,name:160,value:50,note:600}[key],
+      dispatchEvent(){row[key]=this.value;showDetailRows();showBindings();edit();}};
   }
 
   const editor = PosterEditor.create({
@@ -412,12 +456,9 @@
     $('blank-hint').hidden=template!=='blank';
     sheetOptions($('template-sheet'),book.templates[template]??-1,'默认 · '+book.sheets[book.defaultSheet].name);
     sheetOptions($('page-sheet'),r.override?.sheet??-1,'跟随模板');
-    $('jump-page').replaceChildren(...Array.from({length:r.count},(_,i)=>new Option('第 '+(i+1)+' 页',i)));
-    $('jump-page').value=String(r.page);
-    $('extra-page').disabled=r.count>=300;
+    chooseIndex('jump-page',r.count,r.page,i=>'第 '+(i+1)+' 页');
     $('start-field').hidden=!r.override || detail;
-    $('start-row').replaceChildren(...rows.map((row,i)=>new Option((i+1)+' · '+row.name,i)));
-    $('start-row').value=String(r.start);
+    if(r.override && !detail) chooseIndex('start-row',rows.length,r.start,i=>(i+1)+' · '+rows[i].name);
     const name=book.sheets[r.sheet].name;
     $('source-info').textContent=name+' · '+(rows[r.start]?'第 '+(r.start+1)+'–'+Math.min(rows.length,r.start+r.size)+' 行':'此页没有数据，请指定工作表');
     $('row-count').textContent=name+' · '+rows.length+' 行';
@@ -452,7 +493,7 @@
 
   function metricCell(label='',value='') {
     const grid=$('metric-grid');
-    if(grid.children.length>=24) return;
+
     const line=document.createElement('div');
     for(const [placeholder,text] of [['项目 / 卷名',label],['数值',value]]) {
       const input=document.createElement('input');
@@ -466,7 +507,7 @@
     remove.onclick=()=>{line.remove();$('metric-add').disabled=false;};
     line.append(remove);
     grid.append(line);
-    $('metric-add').disabled=grid.children.length>=24;
+
   }
   function fillGrid(pairs) {
     $('metric-grid').replaceChildren();
@@ -487,7 +528,7 @@
   $('metric-add').onclick=()=>metricCell();
   $('fill-metrics').onclick=()=>{
     const source=project.book.sheets[Number($('metric-source').value)];
-    fillGrid(source.rows.slice(0,24).map(row=>[row.name,row.value]));
+    fillGrid(source.rows.map(row=>[row.name,row.value]));
   };
   $('metric-grid').onpaste=event=>{
     const text=event.clipboardData.getData('text/plain');
@@ -495,7 +536,7 @@
     event.preventDefault();
     try {
       const pairs=ChartCore.parseCSV(text,'\t');
-      if(pairs.length>24 || pairs.some(p=>p.length!==2)) throw Error('请粘贴两列，最多 24 行。');
+      if(pairs.some(p=>p.length!==2)) throw Error('请粘贴两列。');
       fillGrid(pairs);
     } catch(error) {$('metric-error').textContent=error.message;}
   };
@@ -511,15 +552,13 @@
       pairs.push(label+':'+value);
     }
     const text=pairs.join('\n');
-    if(text.length>3000) { $('metric-error').textContent='明细最多 3000 字';return; }
     project.rows[project.detail].metrics=text;
     $('metrics-dialog').close();
     edit('已更新详情表格');
   };
 
   function prepareSheet({name,matrix}) {
-    const data=ChartCore.normalize(matrix);
-    if(!data.rows.length || data.rows.length>maxRows) throw Error('每张表需要 1–300 行数据。');
+    const data=PosterSheets.normalize(matrix);
     const headers=data.headers.map(columnName);
     const map={};
     for(const [field,,aliases] of fields) map[field]=headers.findIndex(h=>aliases.includes(h));
@@ -527,7 +566,7 @@
     if(map.value<0 && headers.length===2 && map.rank<0 && map.note<0 && map.image<0 && map.metrics<0) map.value=1-map.name;
     const cols=new Set();
     headers.forEach((h,i)=>{
-      if(!Object.values(map).includes(i) && /卷|巻|^vol\.?\d|^第?\d+期/.test(h) && cols.size<24) cols.add(i);
+      if(!Object.values(map).includes(i) && /卷|巻|^vol\.?\d|^第?\d+期/.test(h)) cols.add(i);
     });
     return {...data,map,cols,name,include:true};
   }
@@ -547,7 +586,7 @@
       const label=document.createElement('label'), select=document.createElement('select');
       label.textContent=title;
       select.add(new Option('不导入',-1));
-      s.headers.forEach((h,i)=>select.add(new Option((i+1)+' · '+h,i)));
+      s.headers.forEach((h,i)=>select.add(new Option((s.indices[i]+1)+' · '+h,i)));
       select.value=String(s.map[field]);
       select.onchange=()=>{s.map[field]=Number(select.value);};
       label.append(select);
@@ -577,18 +616,18 @@
   }
 
   function mappedRows(s) {
-    if(s.cols.size>24) throw Error(s.name+' 最多勾选 24 列。');
     if(s.map.name<0) throw Error(s.name+' 请选择名称列。');
+    const metrics=Array.from(s.cols).sort((a,b)=>a-b);
     const rows=s.rows.map(values=>{
+      const get=i=>String(values[s.indices[i]]??'');
       const row=blankRow();
-      for(const [field,i] of Object.entries(s.map)) if(i>=0) row[field]=values[i];
+      for(const [field,i] of Object.entries(s.map)) if(i>=0) row[field]=get(i);
       const pairs=PosterRender.metricPairs(row.metrics);
-      s.headers.forEach((h,i)=>{
-        if(s.cols.has(i)) pairs.push([h.replace(/[:：|｜\n]/g,' '),values[i].replace(/[|｜\n]/g,' ')||'—']);
-      });
-      if(pairs.length>24) throw Error(s.name+' 明细超过 24 格，请减少勾选列。');
+      for(const i of metrics) {
+        const label=s.headers[i].replace(/[:：|｜\n]/g,' ');
+        pairs.push([label,get(i).replace(/[|｜\n]/g,' ')||'—']);
+      }
       row.metrics=pairs.map(p=>p.join(':')).join('\n');
-      if(row.metrics.length>3000) throw Error(s.name+' 单行明细超过 3000 字。');
       row.image=imageSource(row.image,false);
       return row;
     });
@@ -616,7 +655,6 @@
   }
 
   async function importFile(file) {
-    if (file.size > 12 * 1024 * 1024) throw Error('请选择 12 MB 以内的表格。');
     if (/\.xlsx?$/i.test(file.name)) {
       const XLSX = await excel();
       return PosterSheets.worksheets(XLSX,await file.arrayBuffer());
@@ -646,11 +684,11 @@
     showSettings();
     edit();
   }));
-  $('detail-row').addEventListener('change', event => {
+  $('detail-row').onchange=event=>{
     const i=Number(event.target.value);
     if(project.route.override || project.book.pages['detail:'+i]) assign('page',project.route.sheet,page,i);
     else navigate(i);
-  });
+  };
   $('cover-edit').onclick = () => editCover();
   $('clear-cover').onclick = () => {
     Object.assign(project, {cover:'', coverOriginal:'', coverCrop:null, coverColor:''});
@@ -678,7 +716,7 @@
       case 'delete':
         project.rows.splice(index, 1);
         page=PosterSheets.activate(project,page);
-        showRows();
+        showRows(index);
         ($('rows').querySelector('[data-index="' + Math.min(index, project.rows.length - 1) + '"][data-action="delete"]') || $('add')).focus({preventScroll:true});
         edit();
         break;
@@ -692,6 +730,7 @@
     if(override) assign('page',sheet,page,target*size);
     else if(!project.book.pages[project.template+':'+target]) navigate(target);
     else navigate(page,'已添加行，目标页使用了单独的数据表');
+    showRows(last);
     $('rows').querySelector('[data-row="' + (project.rows.length - 1) + '"][data-row-field="name"]').focus();
     edit();
   });
@@ -777,7 +816,6 @@
     const file = event.target.files[0];
     if (!file) return;
     try {
-      if (file.size > 50 * 1024 * 1024) throw Error('项目文件须在 50 MB 以内。');
       const next = readProject(JSON.parse(await file.text()));
       if (!confirm('用导入的文件替换当前项目？')) return;
       project = next;
