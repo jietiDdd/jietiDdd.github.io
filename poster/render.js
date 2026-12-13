@@ -125,6 +125,10 @@
     const height = heights[project.ratio];
     const bodyTop = 118;
     const bodyHeight = height - bodyTop - 58;
+    if(project.route) {
+      const {page,size:pageSize,count:pageCount,start}=project.route;
+      return {width,height,bodyTop,bodyHeight,pageSize,pageCount,page,start};
+    }
     const pageSize = project.template === 'blank' ? 300 : project.template === 'detail' ? 1 : Math.min(12, Math.round(height / 90));
     const pageCount = project.template === 'detail' ? 1 : Math.max(1, Math.ceil(project.rows.length / pageSize));
     const page = Math.max(0, Math.min(requestedPage, pageCount - 1));
@@ -162,7 +166,7 @@
       text('footer','页脚',theme.footer,inset,H-42,728,32,17,fg);
     }
     if (theme.template === 'ranking') {
-      const h = H / Math.max(Math.round(H/90),rows.length);
+      const h = H / Math.max(3,rows.length);
       rows.forEach((row,i) => {
         const id = row.id + '-', y = i*h;
         text(id+'rank','名次 · '+row.name,place(row,i),6,y,101,h,39,fg,'center',numberFace);
@@ -175,6 +179,7 @@
       const row = theme.rows[theme.detail] || rows[0];
       const id = row.id + '-';
       const pairs = metricPairs(row.metrics);
+      if (!pairs.length) pairs.push(['名次',place(row,0)],['数值',value(row)||'—']);
       const wide = H === 450;
       const x = wide ? 548 : 46, y = wide ? 0 : H*.53;
       const w = wide ? 240 : 708;
@@ -183,7 +188,7 @@
       photo(id+'image','详情配图',wide?50:46,wide?42:28,wide?480:708,
         wide?bottom-table-48:y-42,row.image,theme.detail,row);
       nodes.at(-1).backdrop = true;
-      text(id+'rank','名次',place(row,theme.detail),x,y+8,102,65,54,fg,'center',numberFace);
+      text(id+'rank','名次',place(row,0),x,y+8,102,65,54,fg,'center',numberFace);
       shape(id+'rule','名次横线',x+117,y+63,w-117,2,fg);
       text(id+'name','名称',row.name,x,y+73,w,66,55,fg,'center',titleFace);
       shape(id+'detail-rule','姓名横线',x,y+142,w,2,fg);
@@ -202,7 +207,7 @@
       photo('cover-image','封面主图',12,76,wide?208:776,wide?end-76:top-85,
         theme.cover,0,{name:theme.title,photoColor:theme.coverColor});
       const first = wide?95:85;
-      const other = (end-top-first)/Math.max(4,rows.length-1);
+      const other = (end-top-first)/Math.max(1,rows.length-1);
       rows.forEach((row,i)=>{
         const id = row.id+'-', y = i?top+first+(i-1)*other:top;
         const h = i?other:first;
@@ -237,7 +242,18 @@
     }
     const design = theme.designs?.[key(theme)];
     if (design) {
-      nodes.push(...design.items.filter(item => item.page === view.page));
+      for(const item of design.items) {
+        if(item.page!==view.page) continue;
+        if(item.kind!=='text') {nodes.push(item);continue;}
+        const fields={'名称':'name','名次':'rank','数值':'value','备注':'note'};
+        const value=item.value.replace(/\{(名称|名次|数值|备注)(\d*)\}/g,(_,key,n)=>{
+          const index=Number(n||1)-1;
+          const row=rows[index];
+          if(!row) return '';
+          return key==='名次'?rank(row,index):row[fields[key]];
+        });
+        nodes.push({...item,rawText:item.value,value});
+      }
       return nodes.filter(node => !design.edits[node.id]?.hidden).map(node => {
         const edit = design.edits[node.id];
         if (!edit) return node;
@@ -319,6 +335,6 @@
     return {...view, nodes};
   }
 
-  window.PosterRender = {draw, paint, layout, key, scene};
+  window.PosterRender = {draw, paint, layout, key, scene, metricPairs};
 })();
 

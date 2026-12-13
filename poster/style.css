@@ -196,3 +196,27 @@ td img{width:30px;height:26px;object-fit:cover;border-radius:4px}
 .template-list{gap:4px}
 .templates{padding:10px 6px}
 }
+#binding{margin:0 0 14px;padding:12px;border-radius:10px;background:#f6f5ff}
+.bind-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.bind-head button,#extra-page,#metrics-edit,#selected-metrics{color:var(--brand);font-size:12px;padding:6px 8px}
+#binding .field-pair,#metrics-dialog .field-pair{align-items:end;margin-bottom:10px}
+#binding .field-pair label,#metrics-dialog .field-pair label{margin:0}
+#metrics-edit,#selected-metrics{width:100%;margin:0 0 12px}
+#source-info,#row-count,#skipped{overflow-wrap:anywhere}
+#row-count{max-width:300px}
+#mapping-dialog{width:min(540px,96vw)}
+#mapping-dialog hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+#more-columns{margin-top:10px;color:var(--brand)}
+#metric-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-height:155px;overflow:auto;margin-top:10px}
+#metric-cols label{display:flex;align-items:center;overflow-wrap:anywhere}
+#metric-grid{max-height:42vh;overflow:auto;margin:12px 0}
+#metric-grid>div{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;margin:5px 0}
+#metric-grid button{padding:4px 7px}
+#metrics-dialog .dialog-actions{margin-top:12px}
+#mapping-count,#skipped,#mapping-error{overflow-wrap:anywhere}
+#mapping-dialog .checkbox{display:flex;align-items:center}
+#sheet-shortcut{display:block;max-width:165px;overflow:hidden;text-overflow:ellipsis;color:var(--brand);font-size:12px;background:var(--soft);border:none}
+#source-info,#blank-hint{line-height:1.6}
+#blank-hint{margin-top:6px}
+.preview-footer{flex-wrap:wrap;gap:6px 10px}
+@media(max-width:1250px){.preview-footer #status{order:4;flex-basis:100%}}

@@ -206,6 +206,7 @@
       $('selection-count').textContent = list.length ? list.length + ' 项' : '';
       $('single-element').hidden = !single;
       $('layer-text-fields').hidden = !single || node.kind !== 'text';
+      $('selected-metrics').hidden = !single || node.kind !== 'metrics';
       $('layer-image-fields').hidden = !single || node.kind !== 'image';
       document.querySelectorAll('[data-layout-align^="space-"]').forEach(btn => {btn.disabled = list.length < 3;});
       document.querySelector('.settings').classList.toggle('editing',!!node);
@@ -221,7 +222,7 @@
         const field = !itemId(node.id) && options.fieldFor(node);
         $('layer-content-label').hidden = !field && !itemId(node.id);
         if (document.activeElement !== $('layer-content')) {
-          $('layer-content').value = field ? field.value : node.value;
+          $('layer-content').value = field ? field.value : node.rawText ?? node.value;
           $('layer-content').maxLength = field ? field.maxLength : 600;
         }
         $('layer-font').value = node.face;
@@ -538,7 +539,7 @@
       const node = hit(coords(event));
       if (!node) return;
       select(node.id);
-      if (node.kind === 'metrics') options.editImage({...node,id:node.id.replace(/metrics$/,'image')},replacePhoto);
+      if (node.kind === 'metrics') options.editMetrics();
       else if (node.kind === 'image') $('layer-photo').click();
       else if (node.kind === 'text') {
         $('layer-content').focus();

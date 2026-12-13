@@ -7,14 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=3">
+  <link rel="stylesheet" href="./style.css?v=4">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=3"></script>
-  <script defer src="./render.js?v=3"></script>
-  <script defer src="./crop.js?v=3"></script>
-  <script defer src="./editor.js?v=3"></script>
-  <script defer src="./portraits.js?v=3"></script>
-  <script defer src="./app.js?v=3"></script>
+  <script defer src="./styles.js?v=4"></script>
+  <script defer src="./render.js?v=4"></script>
+  <script defer src="./crop.js?v=4"></script>
+  <script defer src="./editor.js?v=4"></script>
+  <script defer src="./portraits.js?v=4"></script>
+  <script defer src="./sheets.js?v=4"></script>
+  <script defer src="./app.js?v=4"></script>
 </head>
 <body>
   <header class="top">
@@ -49,7 +50,7 @@
             <div class="canvas-overlay" id="canvas-overlay" tabindex="0" aria-label="海报画布，点击选择，按 Shift 多选，方向键移动"></div>
           </div>
         </div>
-        <div class="preview-footer"><span id="dimensions"></span><span id="status" role="status" class="muted"></span><button id="edit-data">编辑数据 ↓</button><div id="pages" class="pages" hidden><button id="previous" aria-label="上一张">‹</button><span id="page-number"></span><button id="next" aria-label="下一张">›</button></div></div>
+        <div class="preview-footer"><span id="dimensions"></span><button id="sheet-shortcut"></button><span id="status" role="status" class="muted"></span><button id="edit-data">编辑数据 ↓</button><div id="pages" class="pages" hidden><button id="previous" aria-label="上一张">‹</button><span id="page-number"></span><button id="next" aria-label="下一张">›</button></div></div>
       </section>
       <aside class="panel settings" aria-labelledby="settings-title">
         <h2 id="settings-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6H7M11 6H21 M7 4H11V8H7Z M3 17H13M17 17H21 M13 15H17V19H13Z"/></svg>画布设置</h2>
@@ -79,6 +80,7 @@
                 <button id="layer-photo">编辑配图</button>
               </div>
             </div>
+            <button id="selected-metrics" hidden>编辑详情表格</button>
             <button id="layer-color" class="color-choice">元素颜色</button>
             <div class="alignment" aria-label="元素对齐">
               <button data-layout-align="left">靠左</button><button data-layout-align="center">水平居中</button><button data-layout-align="right">靠右</button>
@@ -90,6 +92,18 @@
           <div class="layer-helpers"><button id="find-layer">从图层中选取</button><button id="restore-hidden" hidden>恢复隐藏的模板元素</button></div>
         </details>
         <div id="canvas-settings">
+          <section id="binding">
+            <div class="bind-head"><b>数据来源</b><button id="import-here">导入表格</button></div>
+            <label>模板默认表<select id="template-sheet"></select></label>
+            <div class="field-pair">
+              <label>海报页<select id="jump-page"></select></label>
+              <button id="extra-page">＋ 新增页</button>
+            </div>
+            <label>仅此页使用<select id="page-sheet"></select></label>
+            <label id="start-field">从哪一行展示<select id="start-row"></select></label>
+            <p class="muted" id="source-info"></p>
+            <p id="blank-hint" class="muted" hidden>添加文字后用 {名称}、{数值}、{名次}、{备注} 引用本页首行。用 {名称2} 引用第二行。</p>
+          </section>
         <div id="captions"><label>标题<input data-field="title" maxlength="100"></label>
         <label>副标题<input data-field="subtitle" maxlength="150"></label>
         <label>页脚<input data-field="footer" maxlength="150"></label></div>
@@ -98,6 +112,7 @@
           <label>数值单位<input data-field="unit" maxlength="15" placeholder="分"></label>
         </div>
         <label id="detail-picker" hidden>展示条目<select id="detail-row"></select></label>
+        <button id="metrics-edit" hidden>编辑详情表格</button>
         <div id="cover-picker" class="field-pair" hidden><button id="cover-edit">编辑封面</button><button id="clear-cover">移除封面</button></div>
         <fieldset><legend>画布配色</legend>
           <div class="palettes">
@@ -147,12 +162,36 @@
   </dialog>
   <dialog id="mapping-dialog">
     <form method="dialog">
-      <h2>匹配导入列</h2>
+      <h2>导入工作表</h2>
+      <label>切换工作表并分别匹配列<select id="sheet-list"></select></label>
+      <label class="checkbox"><input type="checkbox" id="include-sheet">导入这张表</label>
+      <p class="muted" id="skipped"></p>
       <p class="muted" id="mapping-count"></p>
       <div class="mapping-fields" id="mapping-fields"></div>
-      <p class="muted">导入即替换数据表。配图列可填图片网址，详情卡的明细列可填“第1卷:12 | 第2卷:24”。</p>
+      <p class="muted">配图支持 HTTPS 网址。明细可填“第1卷:12 | 第2卷:24”，也可直接勾选各卷对应的列。</p>
+      <details id="more-columns"><summary>详情表格列（最多 24 列）</summary><div id="metric-cols"></div></details>
+      <hr>
+      <label>优先使用<select id="primary-sheet"></select></label>
+      <label>应用到<select id="scope">
+        <option value="default">项目默认表（保留单独设置的模板和页面）</option>
+        <option value="template">当前模板（保留单独设置的页面）</option>
+        <option value="page">仅当前页</option>
+      </select></label>
+      <p class="muted">勾选的表都会加入项目，之后可在「数据来源」切换。原表会保留。</p>
       <p class="error" id="mapping-error" role="alert"></p>
       <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="mapping-confirm">导入数据</button></div>
+    </form>
+  </dialog>
+  <dialog id="metrics-dialog">
+    <form method="dialog">
+      <h2 id="metrics-title">详情表格</h2>
+      <div class="field-pair"><label>从工作表填入名称和数值<select id="metric-source"></select></label>
+        <button type="button" id="fill-metrics">填入前 24 行</button></div>
+      <p class="muted">每行对应一格，可从 Excel 粘贴两列。留空时自动展示名次与数值。</p>
+      <div id="metric-grid"></div>
+      <button type="button" id="metric-add">＋ 添加一格</button>
+      <p id="metric-error" class="error"></p>
+      <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="metric-save">应用</button></div>
     </form>
   </dialog>
   <dialog id="row-dialog">

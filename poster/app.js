@@ -13,8 +13,8 @@
   };
   const fields = [
     ['rank', '名次', ['名次', '排名', '序号', 'rank', 'no']],
-    ['name', '名称', ['名称', '姓名', '角色', '项目', '标签', 'name', 'title', 'label']],
-    ['value', '数值', ['数值', '得分', '分数', '积分', '票数', 'points', 'score', 'value']],
+    ['name', '名称', ['名称', '姓名', '角色名', '角色名称', '人物', '角色', '项目', '标签', 'name', 'title', 'label']],
+    ['value', '数值', ['数值', '分值', '得分', '分数', '积分', '票数', '总分', '总票数', '数量', 'pts', 'points', 'score', 'value']],
     ['note', '备注', ['备注', '说明', '描述', '介绍', 'note', 'description']],
     ['image', '配图', ['配图', '图片', '图片网址', '图像', 'image', 'imageurl', 'photo']],
     ['metrics', '明细', ['明细', '指标', 'metrics', 'details']]
@@ -56,6 +56,16 @@
   }
 
   function readProject(value) {
+    if(value?.version===2 && value.book) {
+      const state=legacy({...value,version:1,rows:[]});
+      return PosterSheets.attach(state,value.book,cleanRows);
+    }
+    return PosterSheets.attach(legacy(value));
+  }
+  function cleanRows(rows) {
+    return legacy({version:1,rows}).rows;
+  }
+  function legacy(value) {
     if (!value || value.version !== 1 || !Array.isArray(value.rows) ||
         value.rows.length > maxRows || value.rows.some(row => !row || Array.isArray(row) || typeof row !== 'object')) {
       throw Error('无法读取海报项目，请选择此页面导出的 JSON 文件。');
@@ -94,7 +104,7 @@
     return state;
   }
 
-  let project = example();
+  let project = PosterSheets.attach(example());
   let storageStatus = '示例数据 · 编辑后自动保存';
   let message = '';
   let page = 0;
@@ -110,7 +120,7 @@
 
   try {
     const saved = localStorage.getItem(key);
-    if (saved) { project = readProject(JSON.parse(saved)); storageStatus='已恢复本地草稿'; }
+    if (saved) { project = readProject(JSON.parse(saved)); page=project.route.page; storageStatus='已恢复本地草稿'; }
   } catch {
     storageStatus = '无法读取本地草稿';
   }
@@ -272,7 +282,7 @@
       fragment.append(tr);
     });
     $('rows').replaceChildren(fragment);
-    $('row-count').textContent = project.rows.length + ' 行';
+    showBindings();
     $('add').disabled = project.rows.length >= maxRows;
     $('clear').disabled = !project.rows.length;
     $('sort').disabled = !project.rows.length;
@@ -294,17 +304,13 @@
 
   function replaceRows(rows, text) {
     project.rows = rows;
-    project.detail = 0;
-    page = 0;
-    showRows();
-    edit(text);
+    navigate(page,text);
   }
 
   function moveRow(index, next) {
-    const selected = project.rows[project.detail];
     const [row] = project.rows.splice(index, 1);
     project.rows.splice(next, 0, row);
-    project.detail = project.rows.indexOf(selected);
+    PosterSheets.activate(project,page);
     showRows();
     $('rows').querySelector('[data-index="' + next + '"][data-action="edit"]').focus({preventScroll:true});
     edit();
@@ -368,7 +374,7 @@
   }
 
   const editor = PosterEditor.create({
-    project:() => project, draw:requestDraw, change:edit, editImage:editCanvasImage, fieldFor:editCanvasText,
+    project:() => project, draw:requestDraw, change:edit, editImage:editCanvasImage, fieldFor:editCanvasText, editMetrics,
     addImage(add) {
       PosterCrop.open({title:'添加画布图片', ratio:[4,3], apply:result => add('image', result)});
     }
@@ -391,27 +397,202 @@
     return value.trim().toLowerCase().replace(/[\s_\-]/g, '');
   }
 
-  function offerMapping(matrix) {
-    const data = ChartCore.normalize(matrix);
-    if (!data.rows.length) throw Error('请在表头下添加至少一行数据。');
-    if (data.rows.length > maxRows) throw Error('每个项目最多导入 ' + maxRows + ' 行。');
-    imported = data;
-    $('mapping-count').textContent = data.rows.length + ' 行 · ' + data.headers.length + ' 列';
-    $('mapping-error').textContent = '';
-    const headers = imported.headers.map(columnName);
-    $('mapping-fields').replaceChildren(...fields.map(([field, title, aliases]) => {
-      const label = document.createElement('label');
-      label.textContent = title;
-      const select = document.createElement('select');
-      select.dataset.map = field;
-      select.add(new Option('不导入', '-1'));
-      imported.headers.forEach((header, index) => select.add(new Option((index + 1) + ' · ' + header, index)));
-      const matched = headers.findIndex(header => aliases.includes(header));
-      select.value = String(matched < 0 && field === 'name' ? 0 : matched);
+  function sheetOptions(select, value, fallback) {
+    const choices=project.book.sheets.map((s,i)=>new Option(s.name,i));
+    if(fallback) choices.unshift(new Option(fallback,-1));
+    select.replaceChildren(...choices);
+    select.value=String(value);
+  }
+
+  function showBindings() {
+    const {book,template,route:r,rows}=project;
+    const detail=template==='detail';
+    $('sheet-shortcut').textContent='数据 · '+book.sheets[r.sheet].name;
+    $('sheet-shortcut').title='设置模板和当前页的数据来源';
+    $('blank-hint').hidden=template!=='blank';
+    sheetOptions($('template-sheet'),book.templates[template]??-1,'默认 · '+book.sheets[book.defaultSheet].name);
+    sheetOptions($('page-sheet'),r.override?.sheet??-1,'跟随模板');
+    $('jump-page').replaceChildren(...Array.from({length:r.count},(_,i)=>new Option('第 '+(i+1)+' 页',i)));
+    $('jump-page').value=String(r.page);
+    $('extra-page').disabled=r.count>=300;
+    $('start-field').hidden=!r.override || detail;
+    $('start-row').replaceChildren(...rows.map((row,i)=>new Option((i+1)+' · '+row.name,i)));
+    $('start-row').value=String(r.start);
+    const name=book.sheets[r.sheet].name;
+    $('source-info').textContent=name+' · '+(rows[r.start]?'第 '+(r.start+1)+'–'+Math.min(rows.length,r.start+r.size)+' 行':'此页没有数据，请指定工作表');
+    $('row-count').textContent=name+' · '+rows.length+' 行';
+    $('metrics-edit').hidden=!detail;
+    $('metrics-edit').disabled=!rows[r.start];
+  }
+
+  function navigate(next,message='') {
+    editor.select(null);
+    page=PosterSheets.activate(project,next);
+    showSettings();
+    showRows();
+    edit(message);
+  }
+  function assign(scope,index,target=page,start=0) {
+    navigate(PosterSheets.bind(project,scope,index,target,start));
+  }
+  $('template-sheet').onchange=e=>{
+    const index=Number(e.target.value);
+    assign('template',index,0);
+    if(project.route.override) edit('第 1 页单独指定了表，选择「跟随模板」可切回');
+  };
+  $('page-sheet').onchange=e=>assign('page',Number(e.target.value));
+  $('jump-page').onchange=e=>navigate(Number(e.target.value));
+  $('start-row').onchange=e=>assign('page',project.route.sheet,page,Number(e.target.value));
+  $('extra-page').onclick=()=>assign('page',project.route.sheet,project.route.count);
+  $('sheet-shortcut').onclick=()=>{
+    editor.select(null);
+    $('template-sheet').focus();
+  };
+  $('import-here').onclick=()=>$('import').click();
+
+  function metricCell(label='',value='') {
+    const grid=$('metric-grid');
+    if(grid.children.length>=24) return;
+    const line=document.createElement('div');
+    for(const [placeholder,text] of [['项目 / 卷名',label],['数值',value]]) {
+      const input=document.createElement('input');
+      input.placeholder=placeholder;
+      input.value=text;
+      line.append(input);
+    }
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.textContent='删除';
+    remove.onclick=()=>{line.remove();$('metric-add').disabled=false;};
+    line.append(remove);
+    grid.append(line);
+    $('metric-add').disabled=grid.children.length>=24;
+  }
+  function fillGrid(pairs) {
+    $('metric-grid').replaceChildren();
+    $('metric-add').disabled=false;
+    $('metric-error').textContent='';
+    pairs.forEach(pair=>metricCell(...pair));
+    if(!pairs.length) metricCell();
+  }
+  function editMetrics() {
+    const row=project.rows[project.detail];
+    if(!row) return;
+    $('metrics-title').textContent='详情表格 · '+row.name;
+    sheetOptions($('metric-source'),project.route.sheet);
+    fillGrid(PosterRender.metricPairs(row.metrics));
+    $('metrics-dialog').showModal();
+  }
+  $('selected-metrics').onclick=$('metrics-edit').onclick=editMetrics;
+  $('metric-add').onclick=()=>metricCell();
+  $('fill-metrics').onclick=()=>{
+    const source=project.book.sheets[Number($('metric-source').value)];
+    fillGrid(source.rows.slice(0,24).map(row=>[row.name,row.value]));
+  };
+  $('metric-grid').onpaste=event=>{
+    const text=event.clipboardData.getData('text/plain');
+    if(!text.includes('\t')) return;
+    event.preventDefault();
+    try {
+      const pairs=ChartCore.parseCSV(text,'\t');
+      if(pairs.length>24 || pairs.some(p=>p.length!==2)) throw Error('请粘贴两列，最多 24 行。');
+      fillGrid(pairs);
+    } catch(error) {$('metric-error').textContent=error.message;}
+  };
+  $('metric-save').onclick=()=>{
+    const pairs=[];
+    for(const line of $('metric-grid').children) {
+      const [label,value]=Array.from(line.querySelectorAll('input'),input=>input.value.trim());
+      if(!label&&!value) continue;
+      if(!label || /[:：|｜]/.test(label) || /[|｜]/.test(value)) {
+        $('metric-error').textContent='请填写项目名，项目名不能含冒号，内容不能含竖线。';
+        return;
+      }
+      pairs.push(label+':'+value);
+    }
+    const text=pairs.join('\n');
+    if(text.length>3000) { $('metric-error').textContent='明细最多 3000 字';return; }
+    project.rows[project.detail].metrics=text;
+    $('metrics-dialog').close();
+    edit('已更新详情表格');
+  };
+
+  function prepareSheet({name,matrix}) {
+    const data=ChartCore.normalize(matrix);
+    if(!data.rows.length || data.rows.length>maxRows) throw Error('每张表需要 1–300 行数据。');
+    const headers=data.headers.map(columnName);
+    const map={};
+    for(const [field,,aliases] of fields) map[field]=headers.findIndex(h=>aliases.includes(h));
+    if(map.name<0) map.name=0;
+    if(map.value<0 && headers.length===2 && map.rank<0 && map.note<0 && map.image<0 && map.metrics<0) map.value=1-map.name;
+    const cols=new Set();
+    headers.forEach((h,i)=>{
+      if(!Object.values(map).includes(i) && /卷|巻|^vol\.?\d|^第?\d+期/.test(h) && cols.size<24) cols.add(i);
+    });
+    return {...data,map,cols,name,include:true};
+  }
+
+  function refreshPrimary() {
+    const primary=$('primary-sheet'), previous=primary.value;
+    primary.replaceChildren(...imported.flatMap((s,i)=>s.include?[new Option(s.name,i)]:[]));
+    if(previous && imported[previous]?.include) primary.value=previous;
+    $('mapping-confirm').disabled=!primary.options.length;
+  }
+  function showMapping() {
+    const s=imported[Number($('sheet-list').value)];
+    $('include-sheet').checked=s.include;
+    $('include-sheet').onchange=e=>{s.include=e.target.checked;refreshPrimary();};
+    $('mapping-count').textContent=s.rows.length+' 行 · '+s.headers.length+' 列';
+    $('mapping-fields').replaceChildren(...fields.map(([field,title])=>{
+      const label=document.createElement('label'), select=document.createElement('select');
+      label.textContent=title;
+      select.add(new Option('不导入',-1));
+      s.headers.forEach((h,i)=>select.add(new Option((i+1)+' · '+h,i)));
+      select.value=String(s.map[field]);
+      select.onchange=()=>{s.map[field]=Number(select.value);};
       label.append(select);
       return label;
     }));
+    $('metric-cols').replaceChildren(...s.headers.map((h,i)=>{
+      const label=document.createElement('label'), input=document.createElement('input');
+      input.type='checkbox';
+      input.checked=s.cols.has(i);
+      input.onchange=()=>input.checked?s.cols.add(i):s.cols.delete(i);
+      label.append(input,h);
+      return label;
+    }));
+    $('more-columns').open=!!s.cols.size;
+  }
+  function offerMapping({list,skipped=[]}) {
+    imported=list.map(prepareSheet);
+    $('mapping-error').textContent='';
+    $('skipped').textContent=skipped.length?'已跳过 '+skipped.join('、'):'';
+    $('sheet-list').replaceChildren(...imported.map((s,i)=>new Option(s.name,i)));
+    $('sheet-list').onchange=showMapping;
+    $('scope').value=project.route.override?'page':project.book.templates[project.template]!=null?'template':'default';
+    $('primary-sheet').replaceChildren();
+    refreshPrimary();
+    showMapping();
     $('mapping-dialog').showModal();
+  }
+
+  function mappedRows(s) {
+    if(s.cols.size>24) throw Error(s.name+' 最多勾选 24 列。');
+    if(s.map.name<0) throw Error(s.name+' 请选择名称列。');
+    const rows=s.rows.map(values=>{
+      const row=blankRow();
+      for(const [field,i] of Object.entries(s.map)) if(i>=0) row[field]=values[i];
+      const pairs=PosterRender.metricPairs(row.metrics);
+      s.headers.forEach((h,i)=>{
+        if(s.cols.has(i)) pairs.push([h.replace(/[:：|｜\n]/g,' '),values[i].replace(/[|｜\n]/g,' ')||'—']);
+      });
+      if(pairs.length>24) throw Error(s.name+' 明细超过 24 格，请减少勾选列。');
+      row.metrics=pairs.map(p=>p.join(':')).join('\n');
+      if(row.metrics.length>3000) throw Error(s.name+' 单行明细超过 3000 字。');
+      row.image=imageSource(row.image,false);
+      return row;
+    });
+    return cleanRows(rows);
   }
 
   function excel() {
@@ -438,19 +619,15 @@
     if (file.size > 12 * 1024 * 1024) throw Error('请选择 12 MB 以内的表格。');
     if (/\.xlsx?$/i.test(file.name)) {
       const XLSX = await excel();
-      const workbook = XLSX.read(await file.arrayBuffer(), {type:'array', sheets:0});
-      const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      if (!sheet?.['!ref']) throw Error('Excel 的第一个工作表没有数据。');
-      const range = XLSX.utils.decode_range(sheet['!ref']);
-      if (range.e.r - range.s.r > maxRows || range.e.c - range.s.c >= 30) throw Error('Excel 最多支持 ' + maxRows + ' 行数据和 30 列。');
-      return XLSX.utils.sheet_to_json(sheet, {header:1, raw:false, defval:'', blankrows:false});
+      return PosterSheets.worksheets(XLSX,await file.arrayBuffer());
     }
-    return ChartCore.parseCSV(await file.text());
+    return {list:[{name:file.name,matrix:ChartCore.parseCSV(await file.text())}]};
   }
 
   document.querySelectorAll('[data-field]').forEach(input => input.addEventListener('input', () => {
     const field = input.dataset.field;
     project[field] = input.value;
+    if(field==='ratio') return navigate(page);
     if (field === 'fontPreset') {
       project.titleFace = project.bodyFace = project.numberFace = '';
       showSettings();
@@ -462,9 +639,7 @@
     if (!button) return;
     editor.select(null);
     project.template = button.dataset.template;
-    page = 0;
-    showSettings();
-    edit();
+    navigate(project.book.positions[project.template]||0);
   });
   document.querySelectorAll('[data-palette]').forEach(button => button.addEventListener('click', () => {
     Object.assign(project, palettes[button.dataset.palette]);
@@ -472,8 +647,9 @@
     edit();
   }));
   $('detail-row').addEventListener('change', event => {
-    project.detail = Number(event.target.value);
-    edit();
+    const i=Number(event.target.value);
+    if(project.route.override || project.book.pages['detail:'+i]) assign('page',project.route.sheet,page,i);
+    else navigate(i);
   });
   $('cover-edit').onclick = () => editCover();
   $('clear-cover').onclick = () => {
@@ -481,14 +657,14 @@
     showSettings();
     edit();
   };
-  $('previous').addEventListener('click', () => {page--; requestDraw();});
-  $('next').addEventListener('click', () => {page++; requestDraw();});
+  $('previous').addEventListener('click', () => {navigate(page-1);});
+  $('next').addEventListener('click', () => {navigate(page+1);});
 
   $('rows').addEventListener('input', event => {
     const {row, rowField} = event.target.dataset;
     if (!rowField) return;
     project.rows[row][rowField] = event.target.value;
-    if (rowField === 'rank' || rowField === 'name') showDetailRows();
+    if (rowField === 'rank' || rowField === 'name') {showDetailRows(); showBindings();}
     edit();
   });
   $('rows').addEventListener('click', event => {
@@ -501,8 +677,7 @@
       case 'edit': openRow(index); break;
       case 'delete':
         project.rows.splice(index, 1);
-        if (index < project.detail) project.detail--;
-        project.detail = Math.max(0, Math.min(project.detail, project.rows.length - 1));
+        page=PosterSheets.activate(project,page);
         showRows();
         ($('rows').querySelector('[data-index="' + Math.min(index, project.rows.length - 1) + '"][data-action="delete"]') || $('add')).focus({preventScroll:true});
         edit();
@@ -511,15 +686,16 @@
   });
   $('add').addEventListener('click', () => {
     project.rows.push(blankRow());
-    const view = PosterRender.layout(project,page);
-    page = view.pageCount-1;
-    if (project.template==='detail') project.detail = project.rows.length-1;
-    showRows();
+    const {override,sheet,size}=project.route;
+    const last=project.rows.length-1;
+    const target=Math.floor(last/size);
+    if(override) assign('page',sheet,page,target*size);
+    else if(!project.book.pages[project.template+':'+target]) navigate(target);
+    else navigate(page,'已添加行，目标页使用了单独的数据表');
     $('rows').querySelector('[data-row="' + (project.rows.length - 1) + '"][data-row-field="name"]').focus();
     edit();
   });
   $('sort').addEventListener('click', () => {
-    const selected = project.rows[project.detail];
     const scores = project.rows.map(row => ({row, value:ChartCore.num(row.value)}));
     scores.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
     let rank = 0;
@@ -528,17 +704,14 @@
       row.rank = value === null ? '' : String(rank);
       return row;
     });
-    project.detail = project.rows.indexOf(selected);
-    page = 0;
-    showRows();
-    edit('已按数值排序，相同数值并列');
+    navigate(page,'已按数值排序，相同数值并列');
   });
   $('clear').addEventListener('click', () => {
     if (confirm('清空当前数据表？')) replaceRows([], '已清空数据表');
   });
   $('example').addEventListener('click', () => {
-    if (project.rows.length && !confirm('用示例替换当前海报和数据？')) return;
-    project = example();
+    if (!confirm('用示例替换当前海报和所有工作表？')) return;
+    project = PosterSheets.attach(example());
     page = 0;
     editor.resetHistory();
     showSettings();
@@ -552,29 +725,35 @@
   });
   $('paste-next').addEventListener('click', () => {
     try {
-      offerMapping(ChartCore.parseCSV($('paste-text').value));
+      offerMapping({list:[{name:'粘贴数据',matrix:ChartCore.parseCSV($('paste-text').value)}]});
       $('paste-dialog').close();
     } catch (error) {
       $('paste-error').textContent = error.message;
     }
   });
   $('mapping-confirm').addEventListener('click', () => {
-    const mappings = Array.from(document.querySelectorAll('[data-map]'), select => [select.dataset.map, Number(select.value)]);
-    if (mappings.find(([field]) => field === 'name')[1] < 0) {
-      $('mapping-error').textContent = '请选择名称列。';
-      return;
+    try {
+      const names=new Set(project.book.sheets.map(s=>s.name));
+      const selected=imported[Number($('primary-sheet').value)];
+      const included=imported.filter(s=>s.include);
+      const additions=included.map(s=>{
+        const base=s.name.slice(0,130);
+        let name=base, i=2;
+        while(names.has(name)) name=base+' ('+(i++)+')';
+        names.add(name);
+        return {name,rows:mappedRows(s)};
+      });
+      const sheet=project.book.sheets.length+included.indexOf(selected);
+      const scope=$('scope').value;
+      project.book.sheets.push(...additions);
+      $('mapping-dialog').close();
+      $('paste-text').value='';
+      imported=null;
+      const next=PosterSheets.bind(project,scope,sheet,scope==='page'?page:0);
+      navigate(next,'已加入 '+additions.length+' 张表 · '+project.book.sheets[project.route.sheet].name);
+    } catch(error) {
+      $('mapping-error').textContent=error.message;
     }
-    const rows = imported.rows.map(values => {
-      const row = blankRow();
-      for (const [field, column] of mappings) {
-        if (column >= 0) row[field] = values[column];
-      }
-      row.image = imageSource(row.image, false);
-      return row;
-    });
-    $('mapping-dialog').close();
-    $('paste-text').value = '';
-    replaceRows(readProject({...project, rows}).rows, '已导入 ' + rows.length + ' 行');
   });
   $('import').addEventListener('click', () => $('table-file').click());
   $('table-file').addEventListener('change', async event => {
@@ -602,7 +781,7 @@
       const next = readProject(JSON.parse(await file.text()));
       if (!confirm('用导入的文件替换当前项目？')) return;
       project = next;
-      page = 0;
+      page = project.route.page;
       editor.resetHistory();
       showSettings();
       showRows();
