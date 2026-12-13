@@ -6,13 +6,13 @@
     mincho: {label:'思源明朝 · 日文', family:'"Noto Serif JP", "Hiragino Mincho ProN", YuMincho, "Noto Serif CJK JP", serif', web:'Noto Serif JP', weight:700},
     black: {label:'思源黑体 · 特粗', family:'"Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif', web:'Noto Sans SC', weight:900},
     gothic: {label:'思源黑体 · 日文特粗', family:'"Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, "Noto Sans CJK JP", sans-serif', web:'Noto Sans JP', weight:900},
-    sans: {label:'系统黑体 · 正文', family:'"PingFang SC", "Hiragino Sans", "Microsoft YaHei", system-ui, sans-serif', weight:500},
-    oswald: {label:'Oswald · 窄体数字', family:'"Oswald", "Noto Sans SC", "Noto Sans JP", "Microsoft YaHei", sans-serif', web:'Oswald', weight:700},
+    sans: {label:'系统黑体 · 正文', family:'"PingFang SC", "Hiragino Sans", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif', weight:500},
+    oswald: {label:'Oswald · 窄体数字', family:'"Oswald", "Noto Sans SC", "Noto Sans JP", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif', web:'Oswald', weight:700},
     playfair: {label:'Playfair Display · 衬线数字', family:'"Playfair Display", "Noto Serif SC", "Noto Serif JP", "Songti SC", "Noto Serif CJK SC", serif', web:'Playfair Display', weight:700}
   };
   const presets = {
     auto: ['随模板', null],
-    'manga-sc': ['漫画榜单 · 中文', ['black', 'sans', 'oswald']],
+    'manga-sc': ['漫画榜单 · 中文', ['black', 'black', 'oswald']],
     'manga-jp': ['漫画榜单 · 日文', ['gothic', 'sans', 'oswald']],
     'mincho-jp': ['日式明朝 · 日文', ['mincho', 'mincho', 'playfair']],
     'editorial-sc': ['宋体杂志 · 中文', ['song', 'song', 'playfair']],
@@ -135,3 +135,4 @@
 
   window.PosterStyles = {faces, presets, hex, ink, fonts, putOptions, loadFonts, openColor, colorButton};
 })();
+

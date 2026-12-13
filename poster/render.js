@@ -29,6 +29,12 @@
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
+    if (options.outline) {
+      ctx.lineJoin='round';
+      ctx.lineWidth=6;
+      ctx.strokeStyle='#111';
+      ctx.strokeText(visible,x,y,maxWidth);
+    }
     if (visible) ctx.fillText(visible, x, y, maxWidth);
   }
 
@@ -89,7 +95,20 @@
     } else if (source === 'sample') {
       illustration(ctx, x, y, w, h, index);
     } else {
-      rect(ctx, x, y, w, h, theme.placeholder || theme.foreground, theme.placeholder ? 1 : .09);
+      if (!theme.placeholder) {
+        rect(ctx,x,y,w,h,'#cacaca');
+        ctx.fillStyle='#eeeeee';
+        const size=Math.min(w,h);
+        ctx.beginPath();
+        ctx.arc(x+w/2,y+h*.22,size*.29,0,Math.PI*2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(x+w/2,y+h*.98,size*.46,0,Math.PI*2);
+        ctx.fill();
+        fitText(ctx,'no image',x+w/2,y+h*.8,w*.9,size*.2,'#737373',{align:'center'});
+        return;
+      }
+      rect(ctx,x,y,w,h,theme.placeholder);
       fitText(ctx, theme.placeholder ? (theme.initials || '—') : '—', x + w / 2, y + h / 2, w * .8, Math.min(w, h) * .40, theme.placeholder ? PosterStyles.ink(theme.placeholder) : theme.accent, {align:'center', family:PosterStyles.faces.sans.family});
     }
   }
@@ -106,7 +125,7 @@
     const height = heights[project.ratio];
     const bodyTop = 118;
     const bodyHeight = height - bodyTop - 58;
-    const pageSize = project.template === 'detail' ? 1 : Math.min(12, Math.floor(bodyHeight / 52));
+    const pageSize = project.template === 'blank' ? 300 : project.template === 'detail' ? 1 : Math.min(12, Math.round(height / 90));
     const pageCount = project.template === 'detail' ? 1 : Math.max(1, Math.ceil(project.rows.length / pageSize));
     const page = Math.max(0, Math.min(requestedPage, pageCount - 1));
     return {width, height, bodyTop, bodyHeight, pageSize, pageCount, page, start: page * pageSize};
@@ -130,66 +149,71 @@
     const value = row => row.value + (row.value ? theme.unit : '');
     const rows = theme.rows.slice(view.start, view.start + view.pageSize);
 
-    shape('header-mark', '标题装饰', inset, 25, 37, 4, theme.accent);
-    text('title', '海报标题', theme.title, inset, 34, 728, 51, 42, theme.foreground, 'left', titleFace);
-    text('subtitle', '海报副标题', theme.subtitle, inset, 84, 728, 20, 15, theme.foreground);
-    line('header-rule', inset, 108, 728);
-    line('footer-rule', inset, view.height - 45, 728);
-    text('footer', '页脚', theme.footer, inset, view.height - 36, view.pageCount > 1 ? 625 : 728, 23, 13, theme.foreground);
-    if (view.pageCount > 1) {
-      text('page-number', '页码', (view.page + 1) + ' / ' + view.pageCount, 678, view.height - 36, 86, 23, 15, theme.accent, 'right', numberFace);
+    const fg = theme.foreground;
+    const H = view.height;
+    const place = (row,i) => {
+      const r = rank(row,i);
+      return /^\d+$/.test(r) ? r + '位' : r;
+    };
+    if (theme.template === 'bars') {
+      shape('header-mark','标题装饰',inset,22,38,4,theme.accent);
+      text('title','标题',theme.title,inset,31,728,48,38,fg,'left',titleFace);
+      text('subtitle','副标题',theme.subtitle,inset,81,728,22,16,fg);
+      text('footer','页脚',theme.footer,inset,H-42,728,32,17,fg);
     }
-
-    if (rows.length && theme.template === 'ranking') {
-      const rowH = Math.min(89, view.bodyHeight / rows.length);
-      rows.forEach((row, i) => {
-        const id = row.id + '-';
-        const y = view.bodyTop + i * rowH;
-        shape(id + 'band', '行底色 · ' + row.name, inset, y, 728, rowH - 3, theme.foreground, i % 2 ? .025 : .055);
-        text(id + 'rank', '名次 · ' + row.name, rank(row, i), 40, y, 66, rowH - 3, 31, theme.accent, 'right', numberFace);
-        photo(id + 'image', '配图 · ' + row.name, 123, y + 4, 78, rowH - 11, row.image, view.start + i, row);
-        text(id + 'name', '名称 · ' + row.name, row.name, 219, y, 237, rowH - 3, Math.min(29, rowH * .48), theme.foreground, 'left', titleFace);
-        text(id + 'value', '数值 · ' + row.name, value(row), 467, y, 113, rowH - 3, 29, theme.accent, 'right', numberFace);
-        text(id + 'note', '备注 · ' + row.name, row.note, 608, y + 2, 145, rowH - 7, 15, theme.foreground);
+    if (theme.template === 'ranking') {
+      const h = H / Math.max(Math.round(H/90),rows.length);
+      rows.forEach((row,i) => {
+        const id = row.id + '-', y = i*h;
+        text(id+'rank','名次 · '+row.name,place(row,i),6,y,101,h,39,fg,'center',numberFace);
+        photo(id+'image','配图 · '+row.name,121,y,123,h,row.image,view.start+i,row);
+        text(id+'name','名称 · '+row.name,row.name,273,y,217,h,32,fg,'left',titleFace);
+        text(id+'value','数值 · '+row.name,value(row),500,y,94,h,36,theme.accent,'center',numberFace);
+        text(id+'note','备注 · '+row.name,row.note,609,y+3,185,h-6,19,fg,'left',textFace);
       });
-    } else if (rows.length && theme.template === 'detail') {
+    } else if (theme.template === 'detail' && rows.length) {
       const row = theme.rows[theme.detail] || rows[0];
       const id = row.id + '-';
-      const x = 436;
-      const imageW = x - inset - 23;
       const pairs = metricPairs(row.metrics);
-      const gridH = pairs.length ? (view.height === 450 ? 104 : 168) : 0;
-      const y = view.bodyTop + 4;
-      const imageH = view.bodyHeight - gridH - (gridH ? 8 : 0) - 4;
-      photo(id + 'image', '详情配图', inset, y, imageW, imageH, row.image, theme.detail, row);
-      text(id + 'rank', '详情名次', '第 ' + (row.rank || theme.detail + 1) + ' 名', x, y, 320, 40, 25, theme.accent, 'left', numberFace);
-      text(id + 'name', '详情名称', row.name, x, y + 40, 320, 52, 48, theme.foreground, 'left', titleFace);
-      line(id + 'detail-rule', x, y + 97, 328);
-      text(id + 'value', '详情数值', value(row), x, y + 103, 324, 76, 64, theme.accent, 'left', numberFace);
-      text(id + 'note', '详情备注', row.note, x, y + 190, 318, view.bodyHeight - 196, 17, theme.foreground);
-      if (pairs.length) {
-        nodes.push({id:id + 'metrics', label:'明细表', kind:'metrics', x:inset, y:y + imageH + 8,
-          w:imageW, h:gridH, pairs, color:theme.accent, face:numberFace});
-      }
+      const wide = H === 450;
+      const x = wide ? 548 : 46, y = wide ? 0 : H*.53;
+      const w = wide ? 240 : 708;
+      const table = pairs.length ? (wide ? 117 : 150) : 0;
+      const bottom = wide ? 442 : H-28;
+      photo(id+'image','详情配图',wide?50:46,wide?42:28,wide?480:708,
+        wide?bottom-table-48:y-42,row.image,theme.detail,row);
+      nodes.at(-1).backdrop = true;
+      text(id+'rank','名次',place(row,theme.detail),x,y+8,102,65,54,fg,'center',numberFace);
+      shape(id+'rule','名次横线',x+117,y+63,w-117,2,fg);
+      text(id+'name','名称',row.name,x,y+73,w,66,55,fg,'center',titleFace);
+      shape(id+'detail-rule','姓名横线',x,y+142,w,2,fg);
+      text(id+'value','得分',value(row),wide?x:430,y+152,wide?w:320,74,61,theme.accent,'center',numberFace);
+      nodes.at(-1).outline = true;
+      text(id+'note','备注',row.note,x,y+(wide?231:154),wide?w:374,wide?144:H-y-table-186,wide?28:24,fg);
+      if (pairs.length) nodes.push({id:id+'metrics',label:'分卷明细',kind:'metrics',
+        x:wide?50:46,y:bottom-table,w:wide?480:708,h:table,pairs,
+        color:theme.accent==='#ffffff'?'#ff8282':theme.accent,face:numberFace});
     } else if (theme.template === 'cover') {
-      const featured = theme.rows.find(row => row.image);
-      photo('cover-image', '封面主图', inset, view.bodyTop + 4, 250, view.bodyHeight - 8, theme.cover || (theme.coverColor ? '' : featured?.image), 0,
-        theme.cover || theme.coverColor ? {name:theme.title, photoColor:theme.coverColor} : featured);
-      const x = 309;
-      const leaderH = Math.min(88, view.bodyHeight * .31);
-      const rowH = Math.min(75, (view.bodyHeight - leaderH) / Math.max(1, rows.length - 1));
-      rows.forEach((row, i) => {
-        const id = row.id + '-';
-        const leader = i === 0 && view.page === 0;
-        const h = i ? rowH : leaderH;
-        const y = view.bodyTop + (i ? leaderH + (i - 1) * rowH : 0);
-        if (leader) shape(id + 'band', '榜首底色', x, y + 3, 455, h - 5, theme.accent, .13);
-        text(id + 'rank', '名次 · ' + row.name, rank(row, i), x + 13, y, 51, h, leader ? 31 : 22, theme.accent, 'left', numberFace);
-        text(id + 'name', '名称 · ' + row.name, row.name, x + 74, y, 243, h, leader ? 42 : 30, theme.foreground, 'left', titleFace);
-        text(id + 'value', '数值 · ' + row.name, value(row), 642, y, 109, h, leader ? 36 : 25, theme.accent, 'right', numberFace);
-        line(id + 'rule', x, y + h - 1, 455);
+      const wide = H===450;
+      const x = wide?236:20, top = wide?69:H*.48;
+      const end = H-80;
+      text('title','标题',theme.title,12,9,776,37,26,fg,'left',titleFace);
+      text('subtitle','副标题',theme.subtitle,13,49,770,22,16,fg);
+      photo('cover-image','封面主图',12,76,wide?208:776,wide?end-76:top-85,
+        theme.cover,0,{name:theme.title,photoColor:theme.coverColor});
+      const first = wide?95:85;
+      const other = (end-top-first)/Math.max(4,rows.length-1);
+      rows.forEach((row,i)=>{
+        const id = row.id+'-', y = i?top+first+(i-1)*other:top;
+        const h = i?other:first;
+        if (!i) photo(id+'image','榜首头像',x,y+5,h-10,h-10,row.image,view.start,row);
+        text(id+'rank','名次 · '+row.name,place(row,i),x+(i?4:h),y,i?54:120,i?h:36,i?23:33,fg,'left',numberFace);
+        text(id+'name','名称 · '+row.name,row.name,x+(i?61:h),y+(i?0:36),i?323:297,i?h:h-36,i?26:43,fg,'left',titleFace);
+        text(id+'value','得分 · '+row.name,value(row),586,y+(i?0:36),197,i?h:h-36,i?26:40,theme.accent,'right',numberFace);
+        shape(id+'rule','分隔线',x,y+h-1,790-x,1.3,fg);
       });
-    } else if (rows.length) {
+      text('footer','页脚',theme.footer,12,H-67,776,57,26,fg,'center',titleFace);
+    } else if (theme.template==='bars' && rows.length) {
       const values = theme.rows.map(row => ChartCore.num(row.value)).filter(n => n !== null);
       const lo = Math.min(0, ...values);
       const hi = Math.max(0, ...values);
@@ -226,22 +250,24 @@
   }
 
   function drawMetrics(ctx, node, theme) {
-    const columns = Math.min(node.pairs.length, node.pairs.length > 12 ? 6 : 4);
+    const columns = Math.min(node.pairs.length,12);
     const tileW = node.w / columns;
     const tileH = node.h / Math.ceil(node.pairs.length / columns);
+    rect(ctx,node.x,node.y,node.w,node.h,'#ffffff');
     node.pairs.forEach(([label, value], i) => {
       const x = node.x + i % columns * tileW;
       const y = node.y + Math.floor(i / columns) * tileH;
-      rect(ctx, x, y, Math.max(0, tileW - 2), Math.max(0, tileH - 2), node.color, .22);
-      fitText(ctx, label, x + tileW / 2, y + tileH * .26, Math.max(1, tileW - 5), Math.min(16, tileH * .32), theme.foreground, {align:'center', family:PosterStyles.faces.sans.family});
-      fitText(ctx, value, x + tileW / 2, y + tileH * .68, Math.max(1, tileW - 5), Math.min(26, tileH * .39), node.color, {align:'center', family:PosterStyles.faces[node.face].family});
+      rect(ctx,x+1,y+1,tileW-1,tileH*.37-1,node.color);
+      rect(ctx,x+1,y+tileH*.37+1,tileW-1,tileH*.63-1,'#f3d49e');
+      fitText(ctx,label,x+tileW/2,y+tileH*.19,tileW-3,Math.min(13,tileH*.28),PosterStyles.ink(node.color),{align:'center',family:PosterStyles.faces.black.family});
+      fitText(ctx,value,x+tileW/2,y+tileH*.68,tileW-3,Math.min(27,tileH*.48),'#141414',{align:'center',family:PosterStyles.faces[node.face].family});
     });
   }
 
   function paintingText(ctx, node) {
     const lines = String(node.value ?? '').split(/\r?\n/);
-    const lineHeight = Math.max(2, Math.min(node.size * 1.18, node.h));
-    const visible = lines.slice(0, Math.max(1, Math.floor(node.h / lineHeight)));
+    const visible = lines.slice(0,Math.max(1,Math.floor(node.h/5)));
+    const lineHeight = Math.min(node.size*1.16,node.h/visible.length);
     const x = node.align === 'right' ? node.x + node.w : node.align === 'center' ? node.x + node.w / 2 : node.x;
     const face = PosterStyles.faces[node.face] || PosterStyles.faces.sans;
     ctx.save();
@@ -250,7 +276,7 @@
     ctx.clip();
     visible.forEach((line, i) => {
       fitText(ctx, line, x, node.y + node.h / 2 + (i - (visible.length - 1) / 2) * lineHeight,
-        node.w, Math.min(node.size, lineHeight), node.color, {family:face.family, weight:face.weight, align:node.align});
+        node.w, Math.min(node.size, lineHeight*.91), node.color, {outline:node.outline, family:face.family, weight:face.weight, align:node.align});
     });
     ctx.restore();
   }
@@ -261,6 +287,15 @@
     const ctx = canvas.getContext('2d');
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     rect(ctx, 0, 0, width, view.height, theme.background);
+    const back = nodes.find(n=>n.backdrop);
+    const img = back && getImage(back.source);
+    if (img) {
+      ctx.save();
+      ctx.filter='blur(8px) grayscale(1)';
+      ctx.globalAlpha=.36;
+      picture(ctx,-12,-12,width+24,view.height+24,back.source,img,0,{});
+      ctx.restore();
+    }
     for (const node of nodes) {
       if (node.kind === 'text') paintingText(ctx, node);
       if (node.kind === 'shape') rect(ctx, node.x, node.y, node.w, node.h, node.color, node.alpha);
@@ -286,3 +321,4 @@
 
   window.PosterRender = {draw, paint, layout, key, scene};
 })();
+

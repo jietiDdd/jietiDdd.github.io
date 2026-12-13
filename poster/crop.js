@@ -314,5 +314,6 @@
     drawCrop();
   }, {passive:false});
 
-  window.PosterCrop = {open, ratioOf, goodRatio};
+  window.PosterCrop = {open, begin, ratioOf, goodRatio};
 })();
+

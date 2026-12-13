@@ -26,18 +26,21 @@
 
   function example() {
     return {
-      version: 1, template:'ranking', ratio:'wide', title:'深空观测榜',
-      subtitle:'观测日志 / 五座星云的亮度评分', footer:'深空观测日志 · 示例数据',
-      unit:' 分', cover:'sample', coverOriginal:'', coverCrop:null, coverColor:'',
-      detail:0, fontPreset:'auto', titleFace:'', bodyFace:'', numberFace:'', designs:{}, ...palettes.night,
+      version: 1, template:'ranking', ratio:'wide', title:'とある暗部の少女共棲　キャラクター人気投票',
+      subtitle:'第１巻　／　投票結果', footer:'「アイテム」メンバーの人気ランキング　総合結果発表！',
+      unit:'Pts', cover:posterPortraits[5], coverOriginal:'', coverCrop:null, coverColor:'',
+      detail:0, fontPreset:'auto', titleFace:'', bodyFace:'', numberFace:'', designs:{}, ...palettes.mono,
       rows: [
-        ['1', '猎户座星云', '98', '恒星形成区'],
-        ['2', '礁湖星云', '91', '发射星云'],
-        ['3', '北美洲星云', '86', '发射星云'],
-        ['4', '环状星云', '74', '行星状星云'],
-        ['5', '蟹状星云', '69', '超新星遗迹']
-      ].map(([rank, name, value, note]) => ({
-        ...blankRow(), rank, name, value, note, image:'sample', metrics:'夏季:23\n秋季:31\n冬季:36\n春季:20'
+        ['麦野沈利','418','第四位','原子崩し'],
+        ['滝壺理后','271','レベル4','能力追跡'],
+        ['フレンダ＝セイヴェルン','180','アイテム','戦闘担当'],
+        ['絹旗最愛','135','レベル4','窒素装甲'],
+        ['蜜蟻愛愉','102','レベル4','心理穿孔']
+      ].map(([name,value,level,skill],i)=>({
+        ...blankRow(),rank:String(i+1),name,value,image:posterPortraits[i],
+        note:'所属：'+(i===4?'常盤台中学':'アイテム')+'\n'+level+'\n'+skill,
+        metrics:[0,0,0,0,0,10,22,3,5,5,170,5,0,0,0,30,0,48,0,5,20,35,60,0]
+          .map((n,j)=>(j+1)+'巻:'+(Math.round(n*Number(value)/418)||'—')).join('\n')
       }))
     };
   }
@@ -65,7 +68,7 @@
     for (const field of ['background', 'foreground', 'accent']) {
       if (/^#[0-9a-f]{6}$/i.test(value[field])) state[field] = value[field];
     }
-    if (['ranking', 'detail', 'cover', 'bars'].includes(value.template)) state.template = value.template;
+    if (['ranking', 'detail', 'cover', 'bars', 'blank'].includes(value.template)) state.template = value.template;
     if (['wide', 'square', 'portrait'].includes(value.ratio)) state.ratio = value.ratio;
     if (Object.hasOwn(PosterStyles.presets, value.fontPreset)) state.fontPreset = value.fontPreset;
     for (const field of ['titleFace', 'bodyFace', 'numberFace']) {
@@ -92,7 +95,7 @@
   }
 
   let project = example();
-  let storageStatus = '草稿会保存在此浏览器';
+  let storageStatus = '示例数据 · 编辑后自动保存';
   let message = '';
   let page = 0;
   let pendingFrame = 0;
@@ -107,7 +110,7 @@
 
   try {
     const saved = localStorage.getItem(key);
-    if (saved) project = readProject(JSON.parse(saved));
+    if (saved) { project = readProject(JSON.parse(saved)); storageStatus='已恢复本地草稿'; }
   } catch {
     storageStatus = '无法读取本地草稿';
   }
@@ -208,6 +211,7 @@
     for (const button of document.querySelectorAll('[data-template]')) {
       button.setAttribute('aria-pressed', button.dataset.template === project.template);
     }
+    $('captions').hidden = ['ranking','detail','blank'].includes(project.template);
     $('detail-picker').hidden = project.template !== 'detail';
     $('cover-picker').hidden = project.template !== 'cover';
     $('clear-cover').disabled = !project.cover && !project.coverColor;
@@ -251,7 +255,15 @@
         td.append(input);
       }
       const image = tr.insertCell();
-      image.append(rowButton(row.image ? '已配图' : '编辑', 'edit', index, '编辑配图和明细'));
+      const photo = rowButton('配图 / 明细','edit',index,'编辑配图和明细');
+      if (row.image.startsWith('data:')) {
+        const preview = new Image();
+        preview.src = row.image;
+        preview.alt = '';
+        photo.prepend(preview);
+      }
+      image.append(photo);
+      tr.dataset.index = index;
       tr.insertCell().append(
         rowButton('↑', 'up', index, '上移', index === 0),
         rowButton('↓', 'down', index, '下移', index === project.rows.length - 1),
@@ -347,18 +359,16 @@
 
   function editCanvasText(node) {
     if (['title','subtitle','footer'].includes(node.id)) {
-      $('type-settings').open = true;
-      document.querySelector('[data-field="' + node.id + '"]').focus();
-      return;
+      return document.querySelector('[data-field="' + node.id + '"]');
     }
     const match = /^(row-[a-f0-9]{32})-(rank|name|value|note)$/.exec(node.id);
     if (!match) return;
     const index = project.rows.findIndex(row => row.id === match[1]);
-    $('rows').querySelector('[data-row="' + index + '"][data-row-field="' + match[2] + '"]')?.focus();
+    return $('rows').querySelector('[data-row="' + index + '"][data-row-field="' + match[2] + '"]');
   }
 
   const editor = PosterEditor.create({
-    project:() => project, draw:requestDraw, change:edit, editImage:editCanvasImage, editText:editCanvasText,
+    project:() => project, draw:requestDraw, change:edit, editImage:editCanvasImage, fieldFor:editCanvasText,
     addImage(add) {
       PosterCrop.open({title:'添加画布图片', ratio:[4,3], apply:result => add('image', result)});
     }
@@ -450,6 +460,7 @@
   $('templates').addEventListener('click', event => {
     const button = event.target.closest('[data-template]');
     if (!button) return;
+    editor.select(null);
     project.template = button.dataset.template;
     page = 0;
     showSettings();
@@ -500,6 +511,9 @@
   });
   $('add').addEventListener('click', () => {
     project.rows.push(blankRow());
+    const view = PosterRender.layout(project,page);
+    page = view.pageCount-1;
+    if (project.template==='detail') project.detail = project.rows.length-1;
     showRows();
     $('rows').querySelector('[data-row="' + (project.rows.length - 1) + '"][data-row-field="name"]').focus();
     edit();
@@ -637,7 +651,57 @@
     }
   });
 
+  // Render the template gallery independently of the user's draft.
+  const demo = example();
+  const photos = posterPortraits.map(source => {
+    const image = new Image();
+    image.src = source;
+    return image;
+  });
+  function gallery() {
+    for (const button of $('templates').children) {
+      const small = button.querySelector('canvas');
+      const full = document.createElement('canvas');
+      demo.template = button.dataset.template;
+      if (demo.template==='blank') continue;
+      PosterRender.draw(full,demo,0,src => photos[posterPortraits.indexOf(src)]);
+      small.getContext('2d').drawImage(full,0,0,small.width,small.height);
+    }
+  }
+  Promise.allSettled(photos.map(img => img.decode())).then(gallery);
+
+  const stage = $('stage');
+  document.addEventListener('dragover',event=>{
+    if (!event.dataTransfer.types.includes('Files') || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    stage.classList.toggle('over',stage.contains(event.target));
+  });
+  stage.addEventListener('dragleave',event=>{
+    if (!stage.contains(event.relatedTarget)) stage.classList.remove('over');
+  });
+  document.addEventListener('drop',event=>{
+    stage.classList.remove('over');
+    if (document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    const file = [...event.dataTransfer.files].find(f=>f.type.startsWith('image/'));
+    if (!file) return;
+    const row = event.target.closest('#rows tr');
+    if (row) openRow(Number(row.dataset.index));
+    else editor.placeImage(stage.contains(event.target)?event:null);
+    PosterCrop.begin(file);
+  });
+  document.addEventListener('paste',event=>{
+    if (document.querySelector('dialog[open]')) return;
+    const file = [...event.clipboardData.files].find(f=>f.type.startsWith('image/'));
+    if (!file) return;
+    event.preventDefault();
+    editor.placeImage(null,true);
+    PosterCrop.begin(file);
+  });
+  $('edit-data').onclick=()=>$('data-title').scrollIntoView({behavior:'smooth'});
+  $('to-stage').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
   showSettings();
   showRows();
   draw();
 })();
+

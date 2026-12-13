@@ -51,7 +51,7 @@
     if (!raw || typeof raw !== 'object') return {};
     const designs = {};
     for (const [key, design] of Object.entries(raw)) {
-      if (!/^(ranking|detail|cover|bars)-(wide|square|portrait)$/.test(key) || !design || typeof design !== 'object') continue;
+      if (!/^(ranking|detail|cover|bars|blank)-(wide|square|portrait)$/.test(key) || !design || typeof design !== 'object') continue;
       const edits = {};
       for (const [id, edit] of Object.entries(design.edits || {}).slice(0, 3600)) {
         if (/^[a-z][a-z0-9-]{0,75}$/.test(id) && id !== 'constructor') edits[id] = cleanEdit(edit);
@@ -137,7 +137,8 @@
       const zoom = $('canvas-zoom').value;
       const css = getComputedStyle(stage);
       const available = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
-      const targetHeight = Math.max(240, window.innerHeight * .60);
+      const targetHeight = matchMedia('(max-width:760px)').matches ? window.innerHeight*.56 :
+        Math.max(190,stage.clientHeight-parseFloat(css.paddingTop)-parseFloat(css.paddingBottom));
       const size = zoom === 'fit' ? Math.max(80, Math.min(available, targetHeight * view.width / view.height)) : view.width * Number(zoom) / 100;
       const px = Math.round(size) + 'px';
       if (wrap.style.width !== px) wrap.style.width = px;
@@ -148,7 +149,10 @@
         if (selected.has(id)) selected.delete(id);
         else selected.add(id);
       } else selected = new Set(id ? [id] : []);
-      if (selected.size) $('element-settings').open = true;
+      if (selected.size) {
+        $('element-settings').open = true;
+        document.querySelector('.settings').scrollTop=0;
+      }
       paintOverlay();
       inspector();
     }
@@ -204,7 +208,9 @@
       $('layer-text-fields').hidden = !single || node.kind !== 'text';
       $('layer-image-fields').hidden = !single || node.kind !== 'image';
       document.querySelectorAll('[data-layout-align^="space-"]').forEach(btn => {btn.disabled = list.length < 3;});
+      document.querySelector('.settings').classList.toggle('editing',!!node);
       if (!node) return;
+      $('element-settings').open=true;
       PosterStyles.colorButton($('layer-color'), node.color || project().accent);
       if (!single) return;
       for (const attr of ['x','y','w','h']) {
@@ -212,8 +218,12 @@
         if (document.activeElement !== input) input.value = Math.round(node[attr] * 10) / 10;
       }
       if (node.kind === 'text') {
-        $('layer-content-label').hidden = !itemId(node.id);
-        if (itemId(node.id) && document.activeElement !== $('layer-content')) $('layer-content').value = node.value;
+        const field = !itemId(node.id) && options.fieldFor(node);
+        $('layer-content-label').hidden = !field && !itemId(node.id);
+        if (document.activeElement !== $('layer-content')) {
+          $('layer-content').value = field ? field.value : node.value;
+          $('layer-content').maxLength = field ? field.maxLength : 600;
+        }
         $('layer-font').value = node.face;
         if (document.activeElement !== $('layer-size')) $('layer-size').value = Math.round(node.size);
         $('layer-text-align').value = node.align || 'left';
@@ -401,7 +411,7 @@
       patch({items, edits});
     }
 
-    function add(kind, photo) {
+    function add(kind, photo, point) {
       const active = design();
       if (active.items.length >= 240) {
         options.change('当前版式最多添加 240 个元素');
@@ -409,15 +419,23 @@
       }
       const id = 'item-' + uid();
       const labels = {text:'自定义文字', shape:'矩形', image:'自定义图片'};
-      const w = {text:260, shape:160, image:220}[kind];
-      const h = {text:58, shape:90, image:150}[kind];
+      let w = {text:260, shape:160, image:220}[kind];
+      const ratio = photo?.crop?.ratio || [4,3];
+      const h = kind==='image' ? clamp(w*ratio[1]/ratio[0],1,330) : kind==='text'?58:90;
+      if (kind==='image') w=clamp(h*ratio[0]/ratio[1],1,220);
       const item = {
         id, kind, label:labels[kind], page:view.page, x:(view.width - w) / 2, y:(view.height - h) / 2,
         w, h, color:kind === 'text' ? project().foreground : project().accent,
         z:Math.max(0, ...nodes().map(n => n.z || 0)) + 1
       };
       if (kind === 'text') Object.assign(item, {value:'双击编辑文字', face:PosterStyles.fonts(project())[0], size:34, align:'center'});
-      if (kind === 'image') Object.assign(item, photo);
+      if (kind === 'image') {
+        Object.assign(item, photo);
+        if (point) {
+          item.x=clamp(point.x-w/2,0,view.width-w);
+          item.y=clamp(point.y-h/2,0,view.height-h);
+        }
+      }
       selected = new Set([id]);
       $('element-settings').open = true;
       patch({...active, items:[...active.items, item]});
@@ -428,6 +446,10 @@
       patch({...active, items:active.items.map(item => item.id === node.id ? {...item, ...photo} : item)});
     }
 
+    stage.addEventListener('pointerdown',event=>{
+      if (event.target===stage) select(null);
+    });
+    $('done').onclick=()=>select(null);
     $('layer-picker').onchange = event => select(event.target.value);
     $('find-layer').onclick = () => {
       const top = nodes().at(-1);
@@ -496,6 +518,15 @@
         revise([[node.id, change]]);
       };
     }
+    $('layer-content').oninput = event => {
+      const node = chosen()[0];
+      if (!node || itemId(node.id)) return;
+      const field = options.fieldFor(node);
+      if (field) {
+        field.value = event.target.value;
+        field.dispatchEvent(new Event('input',{bubbles:true}));
+      }
+    };
     $('layer-content').onchange = event => {
       const node = chosen()[0];
       if (!node || !itemId(node.id)) return;
@@ -507,11 +538,12 @@
       const node = hit(coords(event));
       if (!node) return;
       select(node.id);
-      if (node.kind === 'image') $('layer-photo').click();
-      else if (itemId(node.id) && node.kind === 'text') {
+      if (node.kind === 'metrics') options.editImage({...node,id:node.id.replace(/metrics$/,'image')},replacePhoto);
+      else if (node.kind === 'image') $('layer-photo').click();
+      else if (node.kind === 'text') {
         $('layer-content').focus();
         $('layer-content').select();
-      } else if (node.kind === 'text') options.editText(node);
+      }
     });
     overlay.addEventListener('keydown', event => {
       if (event.key === 'Escape') {
@@ -541,6 +573,12 @@
 
     return {
       rendered,
+      placeImage(event, paste=false) {
+        const point=event && coords(event);
+        const target=point ? hit(point) : paste && chosen()[0];
+        if (target?.kind==='image') options.editImage(target,replacePhoto);
+        else options.addImage((kind,photo)=>add(kind,photo,point));
+      },
       resetHistory() {before = []; after = []; selected.clear(); buttons();},
       select
     };
@@ -548,3 +586,4 @@
 
   window.PosterEditor = {create, uid, cleanCrop, cleanDesigns};
 })();
+
