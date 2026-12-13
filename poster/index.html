@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=5">
+  <link rel="stylesheet" href="./style.css?v=6">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=5"></script>
-  <script defer src="./render.js?v=5"></script>
-  <script defer src="./crop.js?v=5"></script>
-  <script defer src="./editor.js?v=5"></script>
-  <script defer src="./portraits.js?v=5"></script>
-  <script defer src="./sheets.js?v=5"></script>
-  <script defer src="./app.js?v=5"></script>
+  <script defer src="./styles.js?v=6"></script>
+  <script defer src="./render.js?v=6"></script>
+  <script defer src="./crop.js?v=6"></script>
+  <script defer src="./editor.js?v=6"></script>
+  <script defer src="./portraits.js?v=6"></script>
+  <script defer src="./sheets.js?v=6"></script>
+  <script defer src="./app.js?v=6"></script>
 </head>
 <body>
   <header class="top">
@@ -112,6 +112,7 @@
           <label>数值单位<input data-field="unit" maxlength="15" placeholder="分"></label>
         </div>
         <label id="detail-picker" hidden>展示条目<select id="detail-row"></select><input type="number" min="1" step="1" id="detail-row-number" hidden></label>
+        <button id="notes-edit" hidden>选择备注列</button>
         <button id="metrics-edit" hidden>编辑详情表格</button>
         <div id="cover-picker" class="field-pair" hidden><button id="cover-edit">编辑封面</button><button id="clear-cover">移除封面</button></div>
         <fieldset><legend>画布配色</legend>
@@ -174,6 +175,13 @@
       <p class="muted" id="skipped"></p>
       <p class="muted" id="mapping-count"></p>
       <div class="mapping-fields" id="mapping-fields"></div>
+      <section class="note-options">
+        <div><strong>备注（可多选）</strong><button id="notes-clear" type="button">清空选择</button></div>
+        <p class="muted">每列显示一行“列头：内容”，按勾选顺序排列，跳过空值。</p>
+        <div id="notes-columns" class="note-columns"></div>
+        <output class="note-preview" id="notes-preview"></output>
+      </section>
+      <label class="checkbox"><input type="checkbox" id="retain-columns">保留本表全部列到草稿和项目，方便以后重选备注</label>
       <p class="muted">配图支持 HTTPS 网址。明细可填“第1卷:12 | 第2卷:24”，也可直接勾选各卷对应的列。</p>
       <details id="more-columns"><summary>详情表格列</summary><div id="metric-cols"></div></details>
       <hr>
@@ -186,6 +194,19 @@
       <p class="muted">勾选的表都会加入项目，之后可在「数据来源」切换。原表会保留。</p>
       <p class="error" id="mapping-error" role="alert"></p>
       <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="mapping-confirm">导入数据</button></div>
+    </form>
+  </dialog>
+  <dialog id="notes-dialog">
+    <form method="dialog">
+      <h2 id="notes-title">选择备注列</h2>
+      <section class="note-options">
+        <div><strong>备注（可多选）</strong><button id="change-notes-clear" type="button">清空选择</button></div>
+        <p class="muted">每列显示一行“列头：内容”，按勾选顺序排列，跳过空值。</p>
+        <div id="change-notes-columns" class="note-columns"></div>
+        <output class="note-preview" id="change-notes-preview"></output>
+      </section>
+      <p class="muted">应用后会重新生成当前表中已导入行的备注，覆盖手动修改。清空选择可恢复导入时的单列备注。若缺少原列，请重新导入并勾选保留全部列。</p>
+      <div class="dialog-actions"><button value="cancel">取消</button><button type="button" class="primary" id="apply-notes">应用到本表</button></div>
     </form>
   </dialog>
   <dialog id="metrics-dialog">

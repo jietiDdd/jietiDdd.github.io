@@ -282,17 +282,24 @@
 
   function paintingText(ctx, node) {
     const lines = String(node.value ?? '').split(/\r?\n/);
-    const visible = lines.slice(0,Math.max(1,Math.floor(node.h/5)));
-    const lineHeight = Math.min(node.size*1.16,node.h/visible.length);
+    const isNote=node.id.endsWith('-note');
+    const visible = isNote?lines:lines.slice(0,Math.max(1,Math.floor(node.h/5)));
+    let lineHeight = Math.min(node.size*1.16,node.h/visible.length);
     const x = node.align === 'right' ? node.x + node.w : node.align === 'center' ? node.x + node.w / 2 : node.x;
     const face = PosterStyles.faces[node.face] || PosterStyles.faces.sans;
     ctx.save();
     ctx.beginPath();
     ctx.rect(node.x, node.y, node.w, node.h);
     ctx.clip();
+    if(isNote) {
+      // Size all lines together so short and long fields share a baseline rhythm.
+      ctx.font=face.weight+' 20px '+face.family;
+      const widest=visible.reduce((w,line)=>Math.max(w,ctx.measureText(line).width),1);
+      lineHeight=Math.min(lineHeight,Math.max(lineHeight*.7,22*node.w/widest));
+    }
     visible.forEach((line, i) => {
       fitText(ctx, line, x, node.y + node.h / 2 + (i - (visible.length - 1) / 2) * lineHeight,
-        node.w, Math.min(node.size, lineHeight*.91), node.color, {outline:node.outline, family:face.family, weight:face.weight, align:node.align});
+        node.w, Math.min(node.size, lineHeight*.91), node.color, {min:isNote?0:undefined, outline:node.outline, family:face.family, weight:face.weight, align:node.align});
     });
     ctx.restore();
   }

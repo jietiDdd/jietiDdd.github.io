@@ -16,7 +16,7 @@
     ['rank', '名次', ['名次', '排名', '序号', 'rank', 'no']],
     ['name', '名称', ['名称', '姓名', '角色名', '角色名称', '人物', '角色', '项目', '标签', 'name', 'title', 'label']],
     ['value', '数值', ['数值', '分值', '得分', '分数', '积分', '票数', '总分', '总票数', '数量', 'pts', 'points', 'score', 'value']],
-    ['note', '备注', ['备注', '说明', '描述', '介绍', 'note', 'description']],
+    ['note', '原样导入单列备注', ['备注', '说明', '描述', '介绍', 'note', 'description']],
     ['image', '配图', ['配图', '图片', '图片网址', '图像', 'image', 'imageurl', 'photo']],
     ['metrics', '明细', ['明细', '指标', 'metrics', 'details']]
   ];
@@ -97,7 +97,8 @@
       ids.add(id);
       return {
         id, rank:String(row.rank ?? '').slice(0, 32), name:String(row.name ?? '').slice(0, 160),
-        value:String(row.value ?? '').slice(0, 50), note:String(row.note ?? '').slice(0, 600),
+        value:String(row.value ?? '').slice(0, 50), note:String(row.note ?? ''),
+        ...(Array.isArray(row.noteCells)?{noteCells:row.noteCells.map(v=>String(v??'')),originalNote:String(row.originalNote??'')}:{}),
         image:imageSource(row.image), metrics:String(row.metrics ?? ''),
         photoColor:PosterStyles.hex(row.photoColor), original:imageSource(row.original, false), crop:PosterEditor.cleanCrop(row.crop)
       };
@@ -291,10 +292,10 @@
     for(let index=batchStart;index<end;index++) {
       const row=project.rows[index];
       const tr = document.createElement('tr');
-      for (const [field, label, limit] of [['rank', '名次', 32], ['name', '名称', 160], ['value', '数值', 50], ['note', '备注', 600]]) {
+      for (const [field, label, limit] of [['rank', '名次', 32], ['name', '名称', 160], ['value', '数值', 50], ['note', '备注', 2147483647]]) {
         const td = tr.insertCell();
         const input = document.createElement(field === 'note' ? 'textarea' : 'input');
-        if (field === 'note') input.rows = 1;
+        if (field === 'note') input.rows = Math.min(4,row.note.split('\n').length);
         if (field === 'value') input.inputMode = 'decimal';
         input.maxLength = limit;
         input.value = row[field];
@@ -413,7 +414,7 @@
     if(field || index<0) return field;
     // A canvas element may belong to another table batch.
     const key=match[2], row=project.rows[index];
-    return {value:row[key],maxLength:{rank:32,name:160,value:50,note:600}[key],
+    return {value:row[key],maxLength:{rank:32,name:160,value:50,note:2147483647}[key],
       dispatchEvent(){row[key]=this.value;showDetailRows();showBindings();edit();}};
   }
 
@@ -462,6 +463,7 @@
     const name=book.sheets[r.sheet].name;
     $('source-info').textContent=name+' · '+(rows[r.start]?'第 '+(r.start+1)+'–'+Math.min(rows.length,r.start+r.size)+' 行':'此页没有数据，请指定工作表');
     $('row-count').textContent=name+' · '+rows.length+' 行';
+    $('notes-edit').hidden=!(detail || template==='ranking') || !book.sheets[r.sheet].noteHeaders?.length;
     $('metrics-edit').hidden=!detail;
     $('metrics-edit').disabled=!rows[r.start];
   }
@@ -490,6 +492,25 @@
     $('template-sheet').focus();
   };
   $('import-here').onclick=()=>$('import').click();
+
+  $('notes-edit').onclick=()=>{
+    const sheet=project.book.sheets[project.route.sheet];
+    const order=[...sheet.noteOrder];
+    const sample=sheet.rows[project.route.start]?.noteCells || [];
+    $('notes-title').textContent='备注列 · '+sheet.name;
+    noteChooser('change-notes',sheet.noteHeaders,order,i=>sample[i]);
+    $('apply-notes').onclick=()=>{
+      sheet.noteOrder=order;
+      for(const row of sheet.rows) {
+        if(!row.noteCells) continue;
+        row.note=order.length?noteText(sheet.noteHeaders,order,i=>row.noteCells[i]):row.originalNote;
+      }
+      $('notes-dialog').close();
+      showRows();
+      edit('已更新本表备注');
+    };
+    $('notes-dialog').showModal();
+  };
 
   function metricCell(label='',value='') {
     const grid=$('metric-grid');
@@ -557,6 +578,48 @@
     edit('已更新详情表格');
   };
 
+  function noteText(headers, order, get) {
+    const lines=[];
+    for(const i of order) {
+      const value=String(get(i)??'').replace(/[\r\n]+/g,' ').trim();
+      if(!value) continue;
+      const label=headers[i].replace(/[\r\n]+/g,' ').trim().replace(/[:：]+$/,'');
+      lines.push(label+'：'+value);
+    }
+    return lines.join('\n');
+  }
+
+  function noteChooser(prefix,headers,order,get,single) {
+    const boxes=[];
+    function preview() {
+      if(single) single.disabled=order.length>0;
+      const output=$(prefix+'-preview');
+      output.textContent=order.length ? noteText(headers,order,get)||'本行所选列均为空'
+        : single ? '勾选后预览第一行备注' : '将恢复导入时的单列备注';
+      boxes.forEach((box,i)=>{
+        const n=order.indexOf(i);
+        box.input.checked=n>=0;
+        box.badge.textContent=n>=0?String(n+1):'';
+      });
+    }
+    $(prefix+'-columns').replaceChildren(...headers.map((header,i)=>{
+      const label=document.createElement('label');
+      const input=document.createElement('input');
+      const badge=document.createElement('b');
+      boxes.push({input,badge});
+      input.type='checkbox';
+      input.onchange=()=>{
+        if(input.checked) order.push(i);
+        else order.splice(order.indexOf(i),1);
+        preview();
+      };
+      label.append(input,header,badge);
+      return label;
+    }));
+    $(prefix+'-clear').onclick=()=>{order.length=0;preview();};
+    preview();
+  }
+
   function prepareSheet({name,matrix}) {
     const data=PosterSheets.normalize(matrix);
     const headers=data.headers.map(columnName);
@@ -568,7 +631,7 @@
     headers.forEach((h,i)=>{
       if(!Object.values(map).includes(i) && /卷|巻|^vol\.?\d|^第?\d+期/.test(h)) cols.add(i);
     });
-    return {...data,map,cols,name,include:true};
+    return {...data,map,cols,name,include:true,notes:[],retain:false};
   }
 
   function refreshPrimary() {
@@ -582,8 +645,10 @@
     $('include-sheet').checked=s.include;
     $('include-sheet').onchange=e=>{s.include=e.target.checked;refreshPrimary();};
     $('mapping-count').textContent=s.rows.length+' 行 · '+s.headers.length+' 列';
+    let single;
     $('mapping-fields').replaceChildren(...fields.map(([field,title])=>{
       const label=document.createElement('label'), select=document.createElement('select');
+      if(field==='note') single=select;
       label.textContent=title;
       select.add(new Option('不导入',-1));
       s.headers.forEach((h,i)=>select.add(new Option((s.indices[i]+1)+' · '+h,i)));
@@ -601,6 +666,9 @@
       return label;
     }));
     $('more-columns').open=!!s.cols.size;
+    $('retain-columns').checked=s.retain;
+    $('retain-columns').onchange=e=>{s.retain=e.target.checked;};
+    noteChooser('notes',s.headers,s.notes,i=>s.rows[0][s.indices[i]],single);
   }
   function offerMapping({list,skipped=[]}) {
     imported=list.map(prepareSheet);
@@ -617,11 +685,19 @@
 
   function mappedRows(s) {
     if(s.map.name<0) throw Error(s.name+' 请选择名称列。');
+    const kept=s.retain?s.headers.map((_,i)=>i):[...s.notes].sort((a,b)=>a-b);
+    s.noteHeaders=kept.map(i=>s.headers[i]);
+    s.noteOrder=s.notes.map(i=>kept.indexOf(i));
     const metrics=Array.from(s.cols).sort((a,b)=>a-b);
     const rows=s.rows.map(values=>{
       const get=i=>String(values[s.indices[i]]??'');
       const row=blankRow();
       for(const [field,i] of Object.entries(s.map)) if(i>=0) row[field]=get(i);
+      if(kept.length) {
+        row.originalNote=row.note;
+        row.noteCells=kept.map(get);
+        if(s.notes.length) row.note=noteText(s.headers,s.notes,get);
+      }
       const pairs=PosterRender.metricPairs(row.metrics);
       for(const i of metrics) {
         const label=s.headers[i].replace(/[:：|｜\n]/g,' ');
@@ -780,7 +856,8 @@
         let name=base, i=2;
         while(names.has(name)) name=base+' ('+(i++)+')';
         names.add(name);
-        return {name,rows:mappedRows(s)};
+        const rows=mappedRows(s);
+        return {name,rows,noteHeaders:s.noteHeaders,noteOrder:s.noteOrder};
       });
       const sheet=project.book.sheets.length+included.indexOf(selected);
       const scope=$('scope').value;

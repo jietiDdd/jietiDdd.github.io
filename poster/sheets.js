@@ -9,7 +9,15 @@
     const book = {sheets:[], defaultSheet:0, templates:{}, pages:{}, positions:{}};
     if (saved) {
       if (!Array.isArray(saved.sheets) || !saved.sheets.length) throw Error('项目工作表无效');
-      book.sheets = saved.sheets.map(s=>({name:String(s.name).slice(0,150),rows:cleanRows(s.rows)}));
+      book.sheets = saved.sheets.map(s=>{
+        const sheet={name:String(s.name).slice(0,150),rows:cleanRows(s.rows)};
+        if(Array.isArray(s.noteHeaders)) {
+          sheet.noteHeaders=s.noteHeaders.map(h=>String(h));
+          sheet.noteOrder=Array.isArray(s.noteOrder)
+            ? [...new Set(s.noteOrder.filter(i=>valid(i,sheet.noteHeaders.length)))] : [];
+        }
+        return sheet;
+      });
       const ok = n=>valid(n,book.sheets.length);
       if (ok(saved.defaultSheet)) book.defaultSheet=saved.defaultSheet;
       for (const t of templates) {
