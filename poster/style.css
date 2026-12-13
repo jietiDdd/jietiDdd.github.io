@@ -238,3 +238,12 @@ td img{width:30px;height:26px;object-fit:cover;border-radius:4px}
 .note-columns b{margin-left:auto;padding-right:5px}
 .note-preview{display:block;margin-top:10px;padding:10px 12px;max-height:150px;overflow:auto;border-radius:6px;background:#222;color:#fff;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600}
 #notes-edit{width:100%;margin:0 0 10px;color:var(--brand);font-size:12px}
+#cover-options{padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+#cover-options label{margin:0}
+#cover-options p{margin:8px 0;line-height:1.6}
+.cover-presets,#cover-ranks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+.cover-presets button{font-size:12px;padding:5px 1px}
+#cover-ranks{grid-template-columns:repeat(3,minmax(0,1fr));max-height:145px;overflow:auto}
+#cover-ranks label{display:flex;align-items:center;background:#f6f7fb;border-radius:5px;cursor:pointer;padding:5px 2px;overflow-wrap:anywhere}
+#cover-ranks input{accent-color:var(--brand);flex:none}
+#cover-ranks label:has(:checked){color:var(--brand);background:var(--soft)}

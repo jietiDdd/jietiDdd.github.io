@@ -130,6 +130,24 @@
     return theme.template + '-' + theme.ratio;
   }
 
+  function coverEntries(theme,view) {
+    const settings=theme.book?.sheets[theme.route?.sheet]?.coverOptions;
+    const limit=settings?.limit;
+    const avatars=settings?.avatars??'leader';
+    const selected=new Set(Array.isArray(avatars)?avatars:[]);
+    const entries=[];
+    const end=limit ? theme.rows.length : Math.min(theme.rows.length,view.start+view.pageSize);
+    for(let index=view.start;index<end;index++) {
+      const row=theme.rows[index];
+      const match=row.rank.trim().match(/^(?:并列|並列)?\s*(?:第|#)?\s*(\d+)\s*(?:名|位)?$/);
+      const rank=Number(match?.[1])||index+1;
+      if(limit && rank>limit) continue;
+      const avatar=avatars==='leader'?entries.length===0:avatars==='all'||selected.has(rank);
+      entries.push({row,index,rank,avatar});
+    }
+    return entries;
+  }
+
   function scene(theme, view) {
     const nodes = [];
     const [titleFace, textFace, numberFace] = PosterStyles.fonts(theme);
@@ -140,9 +158,10 @@
     const photo = (id, label, x, y, w, h, source, index, row) =>
       nodes.push({id, label, kind:'image', x, y, w, h, source, index, color:row?.photoColor, initials:row ? Array.from(row.name.trim()).slice(0, 2).join('') : ''});
     const line = (id, x, y, w) => shape(id, '分隔线', x, y, w, 1.5, theme.foreground, .32);
-    const rank = (row, i) => row.rank || String(view.start + i + 1);
+    const entries=theme.template==='cover'?coverEntries(theme,view):null;
+    const rank = (row, i) => row.rank || String((entries?.[i]?.index??(view.start+i))+1);
     const value = row => row.value + (row.value ? theme.unit : '');
-    const rows = theme.rows.slice(view.start, view.start + view.pageSize);
+    const rows = entries ? entries.map(e=>e.row) : theme.rows.slice(view.start, view.start + view.pageSize);
 
     const fg = theme.foreground;
     const H = view.height;
@@ -197,16 +216,28 @@
       text('subtitle','副标题',theme.subtitle,13,49,770,22,16,fg);
       photo('cover-image','封面主图',12,76,wide?208:776,wide?end-76:top-85,
         theme.cover,0,{name:theme.title,photoColor:theme.coverColor});
-      const first = wide?95:85;
+      const custom=theme.book?.sheets[theme.route?.sheet]?.coverOptions;
+      const leaderHeight=wide?95:85;
+      const first = !custom ? leaderHeight : rows.length===1 ? end-top : Math.min(leaderHeight,(end-top)*3/(rows.length+2));
       const other = (end-top-first)/Math.max(1,rows.length-1);
       rows.forEach((row,i)=>{
         const id = row.id+'-', y = i?top+first+(i-1)*other:top;
         const h = i?other:first;
-        if (!i) photo(id+'image','榜首头像',x,y+5,h-10,h-10,row.image,view.start,row);
-        text(id+'rank','名次 · '+row.name,place(row,i),x+(i?4:h),y,i?54:120,i?h:36,i?23:33,fg,'left',numberFace);
-        text(id+'name','名称 · '+row.name,row.name,x+(i?61:h),y+(i?0:36),i?323:297,i?h:h-36,i?26:43,fg,'left',titleFace);
-        text(id+'value','得分 · '+row.name,value(row),586,y+(i?0:36),197,i?h:h-36,i?26:40,theme.accent,'right',numberFace);
-        shape(id+'rule','分隔线',x,y+h-1,790-x,1.3,fg);
+        const {avatar,index}=entries[i];
+        const gap=Math.min(5,h*.1);
+        const side=avatar?Math.min(i?48:125,h-2*gap):0;
+        if(avatar) photo(id+'image','头像 · '+row.name,x,y+(h-side)/2,side,side,row.image,index,row);
+        const offset=avatar?side+gap*2:4;
+        const contentH=custom && rows.length===1?125:h;
+        const contentY=y+(h-contentH)/2;
+        const rankH=i?0:Math.min(36,contentH*.43);
+        const regularSize=custom?Math.min(26,h*.68):26;
+        const nameX=x+offset+(i?57:0);
+        const nameWidth=custom ? 578-nameX : (i?323:297);
+        text(id+'rank','名次 · '+row.name,place(row,i),x+offset,contentY,i?54:120,i?h:rankH,i?Math.min(23,regularSize):33,fg,'left',numberFace);
+        text(id+'name','名称 · '+row.name,row.name,nameX,contentY+rankH,nameWidth,contentH-rankH,i?regularSize:43,fg,'left',titleFace);
+        text(id+'value','得分 · '+row.name,value(row),586,contentY+rankH,197,contentH-rankH,i?regularSize:40,theme.accent,'right',numberFace);
+        shape(id+'rule','分隔线',x,y+h-Math.min(1,h*.08),790-x,Math.min(1.3,h*.1),fg);
       });
       text('footer','页脚',theme.footer,12,H-67,776,57,26,fg,'center',titleFace);
     } else if (theme.template==='bars' && rows.length) {
@@ -361,6 +392,6 @@
     return {...view, nodes};
   }
 
-  window.PosterRender = {draw, paint, layout, key, scene, metricPairs};
+  window.PosterRender = {coverEntries, draw, paint, layout, key, scene, metricPairs};
 })();
 

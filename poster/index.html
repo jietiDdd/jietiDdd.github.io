@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=7">
+  <link rel="stylesheet" href="./style.css?v=9">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=7"></script>
-  <script defer src="./render.js?v=8"></script>
-  <script defer src="./crop.js?v=7"></script>
-  <script defer src="./editor.js?v=7"></script>
-  <script defer src="./portraits.js?v=7"></script>
-  <script defer src="./sheets.js?v=7"></script>
-  <script defer src="./app.js?v=7"></script>
+  <script defer src="./styles.js?v=9"></script>
+  <script defer src="./render.js?v=9"></script>
+  <script defer src="./crop.js?v=9"></script>
+  <script defer src="./editor.js?v=9"></script>
+  <script defer src="./portraits.js?v=9"></script>
+  <script defer src="./sheets.js?v=9"></script>
+  <script defer src="./app.js?v=9"></script>
 </head>
 <body>
   <header class="top">
@@ -104,6 +104,16 @@
             <p class="muted" id="source-info"></p>
             <p id="blank-hint" class="muted" hidden>添加文字后用 {名称}、{数值}、{名次}、{备注} 引用本页首行。用 {名称2} 引用第二行。</p>
           </section>
+        <section id="cover-options" hidden>
+          <div class="bind-head"><b>封面排行</b><button id="cover-reset">恢复默认</button></div>
+          <label>展示到第几名<input type="number" min="1" step="1" id="cover-limit" placeholder="留空自动分页"></label>
+          <div class="cover-presets" id="cover-top"><button>前 3</button><button>前 5</button><button>前 10</button><button>自动</button></div>
+          <p class="muted" id="cover-summary"></p>
+          <b>显示头像的名次</b>
+          <div class="cover-presets" id="cover-quick"><button>首行</button><button>前三</button><button>全部</button><button>无</button></div>
+          <div id="cover-ranks" aria-label="显示头像的名次"></div>
+          <p class="muted">仅用于本表的封面排行。并列名次一起展示，未填名次时按行号。</p>
+        </section>
         <div id="captions"><label>标题<input data-field="title" maxlength="100"></label>
         <label>副标题<input data-field="subtitle" maxlength="150"></label>
         <label>页脚<input data-field="footer" maxlength="150"></label></div>

@@ -18,6 +18,15 @@
           sheet.noteOrder=Array.isArray(s.noteOrder)
             ? [...new Set(s.noteOrder.filter(i=>valid(i,sheet.noteHeaders.length)))] : [];
         }
+        const cover=s.coverOptions;
+        if(cover) {
+          const positive=n=>Number.isSafeInteger(n) && n>0;
+          sheet.coverOptions={
+            limit:positive(cover.limit)?cover.limit:0,
+            avatars:cover.avatars==='all'?'all':Array.isArray(cover.avatars)
+              ? [...new Set(cover.avatars.filter(positive))] : 'leader'
+          };
+        }
         return sheet;
       });
       const ok = n=>valid(n,book.sheets.length);
@@ -51,7 +60,8 @@
     const {book,template:t}=p;
     const size= t==='detail'?1:t==='blank'?300:({wide:5,square:9,portrait:11})[p.ratio];
     const base=book.templates[t]??book.defaultSheet;
-    let count=Math.max(1,Math.ceil(book.sheets[base].rows.length/size));
+    const limited=t==='cover' && book.sheets[base].coverOptions?.limit;
+    let count=limited ? 1 : Math.max(1,Math.ceil(book.sheets[base].rows.length/size));
     for(const k of Object.keys(book.pages)) {
       const [name,page]=k.split(':');
       if(name===t) count=Math.max(count,Number(page)+1);

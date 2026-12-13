@@ -227,6 +227,7 @@
     $('captions').hidden = ['ranking','detail','blank'].includes(project.template);
     $('detail-picker').hidden = project.template !== 'detail';
     $('cover-picker').hidden = project.template !== 'cover';
+    $('cover-options').hidden = project.template !== 'cover';
     $('clear-cover').disabled = !project.cover && !project.coverColor;
     for (const button of document.querySelectorAll('[data-theme-color]')) {
       PosterStyles.colorButton(button, project[button.dataset.themeColor]);
@@ -449,6 +450,74 @@
     select.value=String(value);
   }
 
+  function coverSheet() {
+    return project.book.sheets[project.route.sheet];
+  }
+
+  function showCoverOptions() {
+    const settings=coverSheet().coverOptions;
+    const limit=settings?.limit||0;
+    $('cover-limit').value=limit||'';
+    const entries=PosterRender.coverEntries(project,PosterRender.layout(project,page));
+    const ranks=new Map();
+    for(const {rank,avatar} of entries) ranks.set(rank,avatar||ranks.get(rank)===true);
+    $('cover-summary').textContent=(limit?'截止第 '+limit+' 名':'自动分页')+' · 本页 '+entries.length+' 人'+
+      (entries.length>12?'，人数较多，字号将缩小':'');
+    const fragment=document.createDocumentFragment();
+    for(const [rank,checked] of ranks) {
+      const label=document.createElement('label');
+      const input=document.createElement('input');
+      input.type='checkbox';
+      input.checked=checked;
+      input.value=String(rank);
+      input.onchange=()=>{
+        const selected=new Set(settings?.avatars==='all'
+          ? PosterRender.coverEntries(project,{start:0,pageSize:project.rows.length}).map(e=>e.rank)
+          : Array.isArray(settings?.avatars)?settings.avatars:entries.filter(e=>e.avatar).map(e=>e.rank));
+        if(input.checked) selected.add(rank);
+        else selected.delete(rank);
+        setAvatars([...selected]);
+      };
+      label.append(input,rank+' 名');
+      fragment.append(label);
+    }
+    const container=$('cover-ranks');
+    const scroll=container.scrollTop;
+    container.replaceChildren(fragment);
+    container.scrollTop=scroll;
+  }
+
+  function setAvatars(avatars) {
+    const sheet=coverSheet();
+    sheet.coverOptions={...sheet.coverOptions,avatars};
+    showCoverOptions();
+    edit();
+  }
+  function setCoverLimit(limit) {
+    const sheet=coverSheet();
+    sheet.coverOptions={...sheet.coverOptions,limit};
+    navigate(project.route.override?page:0);
+  }
+  $('cover-limit').onchange=event=>{
+    const input=event.target;
+    const limit=Number(input.value);
+    if(!Number.isSafeInteger(limit) || limit<0) {
+      showCoverOptions();
+      return;
+    }
+    setCoverLimit(limit);
+  };
+  Array.from($('cover-top').children).forEach((button,i)=>{
+    button.onclick=()=>setCoverLimit([3,5,10,0][i]);
+  });
+  Array.from($('cover-quick').children).forEach((button,i)=>{
+    button.onclick=()=>setAvatars(['leader',[1,2,3],'all',[]][i]);
+  });
+  $('cover-reset').onclick=()=>{
+    delete coverSheet().coverOptions;
+    navigate(project.route.override?page:0);
+  };
+
   function showBindings() {
     const {book,template,route:r,rows}=project;
     const detail=template==='detail';
@@ -462,6 +531,10 @@
     if(r.override && !detail) chooseIndex('start-row',rows.length,r.start,i=>(i+1)+' · '+rows[i].name);
     const name=book.sheets[r.sheet].name;
     $('source-info').textContent=name+' · '+(rows[r.start]?'第 '+(r.start+1)+'–'+Math.min(rows.length,r.start+r.size)+' 行':'此页没有数据，请指定工作表');
+    if(template==='cover') {
+      showCoverOptions();
+      if(coverSheet().coverOptions?.limit) $('source-info').textContent=name+' · 按名次展示';
+    }
     $('row-count').textContent=name+' · '+rows.length+' 行';
     $('notes-edit').hidden=!(detail || template==='ranking') || !book.sheets[r.sheet].noteHeaders?.length;
     $('metrics-edit').hidden=!detail;
@@ -820,7 +893,8 @@
     const {override,sheet,size}=project.route;
     const last=project.rows.length-1;
     const target=Math.floor(last/size);
-    if(override) assign('page',sheet,page,target*size);
+    if(project.template==='cover' && coverSheet().coverOptions?.limit) navigate(page);
+    else if(override) assign('page',sheet,page,target*size);
     else if(!project.book.pages[project.template+':'+target]) navigate(target);
     else navigate(page,'已添加行，目标页使用了单独的数据表');
     showRows(last);
