@@ -27,7 +27,7 @@
   function cleanCrop(value) {
     if (!value || !PosterCrop.goodRatio(value.ratio) || !PosterCrop.goodRatio(value.originalRatio)) return null;
     return {
-      ratio:value.ratio, originalRatio:value.originalRatio, zoom:clamp(Number(value.zoom) || 1, 1, 12),
+      gray:value.gray===true, ratio:value.ratio, originalRatio:value.originalRatio, zoom:clamp(Number(value.zoom) || 1, 1, 12),
       x:clamp(Number(value.x) || 0, -30, 30), y:clamp(Number(value.y) || 0, -30, 30)
     };
   }

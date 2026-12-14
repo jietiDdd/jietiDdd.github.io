@@ -43,6 +43,31 @@
     return {x:(width - w) / 2 + x, y:(height - h) / 2 + y, w, h, dx:x / width, dy:y / height};
   }
 
+  // Always start with the color original so toggling never compounds edits.
+  function paintCrop(ctx, place) {
+    ctx.drawImage(crop.image, place.x, place.y, place.w, place.h);
+    if (!crop.gray) return;
+    const pixels = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+    const data = pixels.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const gray = .2126 * data[i] + .7152 * data[i+1] + .0722 * data[i+2];
+      data[i] = data[i+1] = data[i+2] = gray;
+    }
+    ctx.putImageData(pixels, 0, 0);
+  }
+
+  function showGrayMode() {
+    $('crop-gray').setAttribute('aria-pressed', String(crop.gray));
+    $('crop-gray').textContent = crop.gray ? '恢复彩色' : '转为黑白';
+  }
+
+  $('crop-gray').onclick = () => {
+    if (!crop) return;
+    crop.gray = !crop.gray;
+    showGrayMode();
+    drawCrop();
+  };
+
   function drawCrop() {
     if (!crop) return;
     const ctx = canvas.getContext('2d');
@@ -50,7 +75,7 @@
     crop.x = place.dx;
     crop.y = place.dy;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(crop.image, place.x, place.y, place.w, place.h);
+    paintCrop(ctx, place);
     $('crop-zoom-value').value = crop.zoom.toFixed(1) + '×';
   }
 
@@ -153,9 +178,10 @@
       const saved = options.saved;
       crop = {
         image, originalRatio, original:options.original || (objectUrl ? imageData(image, 1600) : source),
-        ratio:saved?.ratio || photo.ratio, zoom:saved?.zoom || 1, x:saved?.x || 0, y:saved?.y || 0
+        gray:saved?.gray === true, ratio:saved?.ratio || photo.ratio, zoom:saved?.zoom || 1, x:saved?.x || 0, y:saved?.y || 0
       };
       error.textContent = '';
+      showGrayMode();
       setRatio(goodRatio(crop.ratio) ? crop.ratio : [1,1], false);
       cropDialog.showModal();
     } catch (reason) {
@@ -177,10 +203,10 @@
     result.height = h;
     const ctx = result.getContext('2d');
     const place = drawPlacement(crop, w, h);
-    ctx.drawImage(crop.image, place.x, place.y, place.w, place.h);
+    paintCrop(ctx, place);
     photo.source = result.toDataURL('image/webp', .88);
     photo.original = crop.original;
-    photo.crop = {ratio:crop.ratio, originalRatio:crop.originalRatio, zoom:crop.zoom, x:crop.x, y:crop.y};
+    photo.crop = {gray:crop.gray, ratio:crop.ratio, originalRatio:crop.originalRatio, zoom:crop.zoom, x:crop.x, y:crop.y};
     $('row-url').value = '';
     cropDialog.close();
     displayPhoto();

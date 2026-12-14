@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=13">
+  <link rel="stylesheet" href="./style.css?v=14">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=13"></script>
-  <script defer src="./render.js?v=13"></script>
-  <script defer src="./crop.js?v=13"></script>
-  <script defer src="./editor.js?v=13"></script>
-  <script defer src="./portraits.js?v=13"></script>
-  <script defer src="./sheets.js?v=13"></script>
-  <script defer src="./app.js?v=13"></script>
+  <script defer src="./styles.js?v=14"></script>
+  <script defer src="./render.js?v=14"></script>
+  <script defer src="./crop.js?v=14"></script>
+  <script defer src="./editor.js?v=14"></script>
+  <script defer src="./portraits.js?v=14"></script>
+  <script defer src="./sheets.js?v=14"></script>
+  <script defer src="./app.js?v=14"></script>
 </head>
 <body>
   <header class="top">
@@ -292,7 +292,7 @@
   </dialog>
   <dialog id="crop-dialog">
     <form method="dialog">
-      <h2>裁剪图片</h2>
+      <h2>裁剪图片<button type="button" id="crop-gray" aria-pressed="false">转为黑白</button></h2>
       <div class="crop-stage"><canvas id="crop-canvas" width="320" height="320" aria-label="拖动图片调整裁剪位置"></canvas></div>
       <p class="muted">拖动调位置，使用滑块或滚轮缩放。</p>
       <div id="crop-ratios" class="photo-actions" aria-label="常用裁剪比例"></div>
