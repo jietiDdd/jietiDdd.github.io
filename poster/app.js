@@ -30,7 +30,7 @@
       version: 1, template:'ranking', ratio:'wide', title:'とある暗部の少女共棲　キャラクター人気投票',
       subtitle:'第１巻　／　投票結果', footer:'「アイテム」メンバーの人気ランキング　総合結果発表！',
       unit:'Pts', cover:posterPortraits[5], coverOriginal:'', coverCrop:null, coverColor:'',
-      detail:0, fontPreset:'auto', titleFace:'', bodyFace:'', numberFace:'', designs:{}, ...palettes.mono,
+      detail:0, detailBackground:'blur', fontPreset:'auto', titleFace:'', bodyFace:'', numberFace:'', designs:{}, ...palettes.mono,
       rows: [
         ['麦野沈利','418','第四位','原子崩し'],
         ['滝壺理后','271','レベル4','能力追跡'],
@@ -85,6 +85,7 @@
     for (const field of ['titleFace', 'bodyFace', 'numberFace']) {
       if (Object.hasOwn(PosterStyles.faces, value[field])) state[field] = value[field];
     }
+    if (['blur','black','solid'].includes(value.detailBackground)) state.detailBackground=value.detailBackground;
     state.cover = imageSource(value.cover);
     state.coverOriginal = imageSource(value.coverOriginal, false);
     state.coverCrop = PosterEditor.cleanCrop(value.coverCrop);
@@ -248,6 +249,7 @@
       $('overview-rank').value=opts.rankLabel;
       $('overview-name').value=opts.nameLabel;
     }
+    $('detail-bg-field').hidden = project.template !== 'detail';
     $('detail-picker').hidden = project.template !== 'detail';
     $('cover-picker').hidden = project.template !== 'cover';
     $('cover-options').hidden = project.template !== 'cover';
@@ -1122,7 +1124,7 @@
     if (exportBusy) return;
     draw();
     if ($('export').disabled) return;
-    const theme = {background:project.background, foreground:project.foreground, accent:project.accent};
+    const theme = {template:project.template, detailBackground:project.detailBackground, background:project.background, foreground:project.foreground, accent:project.accent};
     const view = PosterRender.layout(project, page);
     const scene = PosterRender.scene(project, view);
     const images = new Map([...pictures].filter(([, record]) => record.state === 'loaded').map(([source, record]) => [source, record.image]));

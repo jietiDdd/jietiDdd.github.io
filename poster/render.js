@@ -235,7 +235,7 @@
       const bottom = wide ? 442 : H-28;
       photo(id+'image','详情配图',wide?50:46,wide?42:28,wide?480:708,
         wide?bottom-table-48:y-42,row.image,theme.detail,row);
-      nodes.at(-1).backdrop = true;
+      nodes.at(-1).backdrop = (theme.detailBackground ?? 'blur') === 'blur';
       text(id+'rank','名次',place(row,0),x,y+8,102,65,54,fg,'center',numberFace);
       shape(id+'rule','名次横线',x+117,y+63,w-117,2,fg);
       text(id+'name','名称',row.name,x,y+73,w,66,55,fg,'center',titleFace);
@@ -397,14 +397,33 @@
     if (canvas.height !== view.height * 2) canvas.height = view.height * 2;
     const ctx = canvas.getContext('2d');
     ctx.setTransform(2, 0, 0, 2, 0, 0);
-    rect(ctx, 0, 0, width, view.height, theme.background);
+    const black = theme.template === 'detail' && theme.detailBackground === 'black';
+    rect(ctx, 0, 0, width, view.height, black ? '#202020' : theme.background);
     const back = nodes.find(n=>n.backdrop);
     const img = back && getImage(back.source);
-    if (img) {
+    if (img?.naturalWidth) {
       ctx.save();
-      ctx.filter='blur(8px) grayscale(1)';
-      ctx.globalAlpha=.36;
-      picture(ctx,-12,-12,width+24,view.height+24,back.source,img,0,{});
+      ctx.globalAlpha=.42;
+      if ('filter' in ctx) {
+        ctx.filter='blur(8px) grayscale(1)';
+        picture(ctx,-16,-16,width+32,view.height+32,back.source,img,0,{});
+      } else {
+        // Downsample and interpolate on browsers without Canvas filters.
+        const small=document.createElement('canvas');
+        small.width=96;
+        small.height=Math.round(view.height*small.width/width);
+        const buffer=small.getContext('2d');
+        picture(buffer,0,0,small.width,small.height,back.source,img,0,{});
+        const pixels=buffer.getImageData(0,0,small.width,small.height);
+        const data=pixels.data;
+        for(let i=0;i<data.length;i+=4) {
+          const gray=.213*data[i]+.715*data[i+1]+.072*data[i+2];
+          data[i]=data[i+1]=data[i+2]=gray;
+        }
+        buffer.putImageData(pixels,0,0);
+        ctx.imageSmoothingEnabled=true;
+        ctx.drawImage(small,0,0,width,view.height);
+      }
       ctx.restore();
     }
     for (const node of nodes) {

@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=13">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=12"></script>
-  <script defer src="./render.js?v=12"></script>
-  <script defer src="./crop.js?v=12"></script>
-  <script defer src="./editor.js?v=12"></script>
-  <script defer src="./portraits.js?v=12"></script>
-  <script defer src="./sheets.js?v=12"></script>
-  <script defer src="./app.js?v=12"></script>
+  <script defer src="./styles.js?v=13"></script>
+  <script defer src="./render.js?v=13"></script>
+  <script defer src="./crop.js?v=13"></script>
+  <script defer src="./editor.js?v=13"></script>
+  <script defer src="./portraits.js?v=13"></script>
+  <script defer src="./sheets.js?v=13"></script>
+  <script defer src="./app.js?v=13"></script>
 </head>
 <body>
   <header class="top">
@@ -157,6 +157,14 @@
           <label>数值单位<input data-field="unit" maxlength="15" placeholder="分"></label>
         </div>
         <label id="detail-picker" hidden>展示条目<select id="detail-row"></select><input type="number" min="1" step="1" id="detail-row-number" hidden></label>
+        <label id="detail-bg-field" hidden>角色详情背景
+          <select data-field="detailBackground" id="detail-background">
+            <option value="blur">角色图虚化</option>
+            <option value="black">经典黑底</option>
+            <option value="solid">画布底色</option>
+          </select>
+          <span class="muted">应用于所有角色详情页。虚化随角色切换，无图时使用画布底色。</span>
+        </label>
         <button id="notes-edit" hidden>选择备注列</button>
         <button id="metrics-edit" hidden>编辑详情表格</button>
         <div id="cover-picker" class="field-pair" hidden><button id="cover-edit">编辑封面</button><button id="clear-cover">移除封面</button></div>
