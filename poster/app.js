@@ -192,11 +192,13 @@
       fontTimer = setTimeout(() => loadFonts(view.nodes), 120);
     }
     $('dimensions').textContent = canvas.width + ' × ' + canvas.height + ' px';
-    $('pages').hidden = view.pageCount < 2;
-    $('page-number').textContent = (page + 1) + ' / ' + view.pageCount;
-    $('previous').disabled = page === 0;
-    $('next').disabled = page >= view.pageCount - 1;
-    $('export').firstChild.textContent = view.pageCount > 1 ? '下载本页 PNG ' : '下载 PNG ';
+    const {position,visible,removed}=project.route;
+    $('page-number').textContent = (position + 1) + ' / ' + visible;
+    $('previous').disabled = position === 0;
+    $('next').disabled = position >= visible - 1;
+    $('remove-page').disabled=visible===1;
+    $('restore-page').hidden=!removed.length;
+    $('export').firstChild.textContent = visible > 1 ? '下载本页 PNG ' : '下载 PNG ';
     if (pictures.size > 36) {
       for (const source of pictures.keys()) {
         if (!visibleImages.has(source)) pictures.delete(source);
@@ -229,14 +231,14 @@
     $('overview-options').hidden=project.template!=='overview';
     if(project.template==='overview') {
       const opts=project.book.overview;
-      const {rule,indices,count}=project.route;
-      $('local-page').textContent='第 '+(page+1)+' 页 · '+(rule?'自定义':'自动');
+      const {rule,indices,visible,position}=project.route;
+      $('local-page').textContent='第 '+(position+1)+' 页 · '+(rule?'自定义':'自动');
       $('local-mode').value=rule?.from?'range':'count';
       $('local-size').value=String(rule?.size||opts.size);
       const ranks=indices.map(i=>PosterSheets.rankOf(project.rows[i],i));
       $('local-from').value=rule?.from??(ranks.length?Math.min(ranks[0],ranks.at(-1)):'');
       $('local-to').value=rule?.to??(ranks.length?Math.max(ranks[0],ranks.at(-1)):'');
-      $('local-next').textContent=page+1<count?'下一页 →':'＋ 新增页';
+      $('local-next').textContent=position+1<visible?'下一页 →':'＋ 新增页';
       $('local-error').textContent='';
       showLocalMode();
       for(const field of ['size','columns','from','to']) $('overview-'+field).value=field==='to'&&!opts.to?'':String(opts[field]);
@@ -550,7 +552,7 @@
     $('blank-hint').hidden=template!=='blank';
     sheetOptions($('template-sheet'),book.templates[template]??-1,'默认 · '+book.sheets[book.defaultSheet].name);
     sheetOptions($('page-sheet'),r.override?.sheet??-1,'跟随模板');
-    chooseIndex('jump-page',r.count,r.page,i=>'第 '+(i+1)+' 页');
+    chooseIndex('jump-page',r.visible,r.position,i=>'第 '+(i+1)+' 页');
     $('start-field').hidden=!r.override || detail || !!r.rule?.from;
     if(r.override && !detail) chooseIndex('start-row',rows.length,r.override.start,i=>(i+1)+' · '+rows[i].name);
     const name=book.sheets[r.sheet].name;
@@ -610,14 +612,14 @@
       return;
     }
     project.book.overviewPages[page]=rule;
-    navigate(page,'已更新第 '+(page+1)+' 页');
+    navigate(page,'已更新第 '+(project.route.position+1)+' 页');
   };
   $('local-reset').onclick=()=>{
     delete project.book.overviewPages[page];
     navigate(page);
   };
   $('local-next').onclick=()=>{
-    if(page+1<project.route.count) navigate(page+1);
+    if(project.route.position+1<project.route.visible) turnPage(1);
     else $('extra-page').click();
   };
   for(const field of ['size','from','to']) $('local-'+field).onkeydown=e=>{
@@ -653,9 +655,20 @@
     if(project.route.override) edit('第 1 页单独指定了表，选择「跟随模板」可切回');
   };
   $('page-sheet').onchange=e=>assign('page',Number(e.target.value));
-  $('jump-page').onchange=e=>navigate(Number(e.target.value));
+  $('jump-page').onchange=e=>navigate(project.route.slot(Number(e.target.value)));
   $('start-row').onchange=e=>assign('page',project.route.sheet,page,Number(e.target.value));
-  $('extra-page').onclick=()=>assign('page',project.route.sheet,project.route.count);
+  $('append-page').onclick=$('extra-page').onclick=()=>{
+    const {sheet,count,removalKey}=project.route;
+    const list=project.book.removed[removalKey];
+    if(list) project.book.removed[removalKey]=list.filter(i=>i!==count);
+    assign('page',sheet,count);
+    edit('已追加一页，可在「数据来源」更换工作表或起始行');
+  };
+  $('remove-page').onclick=()=>{
+    if(project.route.visible<=1) return;
+    navigate(PosterSheets.changePage(project,false),'已删除本页，工作表数据保留');
+  };
+  $('restore-page').onclick=()=>navigate(PosterSheets.changePage(project,true),'已恢复页面');
   $('sheet-shortcut').onclick=()=>{
     editor.select(null);
     $('template-sheet').focus();
@@ -958,8 +971,13 @@
     showSettings();
     edit();
   };
-  $('previous').addEventListener('click', () => {navigate(page-1);});
-  $('next').addEventListener('click', () => {navigate(page+1);});
+  function turnPage(delta) {
+    const {position,slot,visible}=project.route;
+    const target=position+delta;
+    if(target>=0 && target<visible) navigate(slot(target));
+  }
+  $('previous').addEventListener('click', () => turnPage(-1));
+  $('next').addEventListener('click', () => turnPage(1));
 
   $('rows').addEventListener('input', event => {
     const {row, rowField} = event.target.dataset;
@@ -1108,7 +1126,7 @@
     const view = PosterRender.layout(project, page);
     const scene = PosterRender.scene(project, view);
     const images = new Map([...pictures].filter(([, record]) => record.state === 'loaded').map(([source, record]) => [source, record.image]));
-    const name = filename() + (view.pageCount > 1 ? '-' + (page + 1) : '') + '.png';
+    const name = filename() + (project.route.visible > 1 ? '-' + (project.route.position + 1) : '') + '.png';
     exportBusy = true;
     updateStatus();
     clearTimeout(fontTimer);

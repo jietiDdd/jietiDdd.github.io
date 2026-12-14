@@ -257,3 +257,8 @@ td img{width:30px;height:26px;object-fit:cover;border-radius:4px}
 #overview-info{line-height:1.65}
 @media(min-width:761px) and (max-width:900px){.template-list canvas{width:43px}}
 @media(max-width:450px){.template-list{grid-template-columns:repeat(3,minmax(0,1fr))}.template-list canvas{width:76%;margin:auto}}
+
+.pages{flex-wrap:wrap;gap:5px}
+.pages .page-action{padding:5px 8px;font-size:12px;color:var(--brand)}
+.pages #remove-page{color:#b43737}
+#page-number{white-space:nowrap;font-variant-numeric:tabular-nums}

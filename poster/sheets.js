@@ -21,7 +21,7 @@
     };
   }
   function attach(project, saved, cleanRows) {
-    const book = {sheets:[], defaultSheet:0, templates:{}, pages:{}, positions:{},overviewPages:{},reverse:{},overview:overviewSettings(saved?.overview||{})};
+    const book = {sheets:[], defaultSheet:0, templates:{}, pages:{}, positions:{},removed:{},overviewPages:{},reverse:{},overview:overviewSettings(saved?.overview||{})};
     if (saved) {
       if (!Array.isArray(saved.sheets) || !saved.sheets.length) throw Error('项目工作表无效');
       book.sheets = saved.sheets.map(s=>{
@@ -57,6 +57,11 @@
         if(positive(v?.size)) book.overviewPages[k]={size:v.size};
         else if(positive(v?.from)&&positive(v.to)&&v.to>=v.from)
           book.overviewPages[k]={from:v.from,to:v.to};
+      }
+      for(const [k,list] of Object.entries(saved.removed||{})) {
+        const [name,index]=k.split(':');
+        if(templates.includes(name)&&ok(Number(index))&&key(name,Number(index))===k&&Array.isArray(list))
+          book.removed[k]=[...new Set(list.filter(i=>valid(i,Number.MAX_SAFE_INTEGER)))];
       }
       for(const [k,v] of Object.entries(saved.pages||{})) {
         const [t,i]=k.split(':');
@@ -149,7 +154,44 @@
       size:rule?.from?Math.max(1,indices.length):rule?.size||opts.size,
       start:indices[0]??book.sheets[sheet].rows.length,total:order.length};
   }
+  // Keep original page IDs for worksheet bindings, per-page rules and canvas layers.
+  // Only the navigation and exported page numbers skip removed slots.
   function activate(p,requested) {
+    resolvePage(p,requested);
+    const {book,template,route}=p;
+    const id=key(template,route.base);
+    const list=book.removed[id]||[];
+    let removed=list.filter(i=>i<route.count);
+    if(removed.length===route.count) {
+      book.removed[id]=list.filter(i=>i!==0);
+      removed=removed.filter(i=>i!==0);
+    }
+    const sorted=removed.slice().sort((a,b)=>a-b);
+    const slot=n=>{
+      for(const skipped of sorted) {
+        if(skipped>n) break;
+        n++;
+      }
+      return n;
+    };
+    const visible=route.count-removed.length;
+    const position=Math.min(visible-1,route.page-sorted.filter(i=>i<route.page).length);
+    if(slot(position)!==route.page) resolvePage(p,slot(position));
+    Object.assign(p.route,{slot,position,visible,removed,removalKey:id});
+    return p.route.page;
+  }
+  function changePage(p,restore) {
+    const {page,visible,removalKey,removed}=p.route;
+    const list=p.book.removed[removalKey]||[];
+    if(restore && removed.length) {
+      const target=removed.at(-1);
+      p.book.removed[removalKey]=list.filter(i=>i!==target);
+      return activate(p,target);
+    }
+    if(!restore && visible>1) p.book.removed[removalKey]=[...list,page];
+    return activate(p,page);
+  }
+  function resolvePage(p,requested) {
     const {book,template:t}=p;
     const base=book.templates[t]??book.defaultSheet;
     if(t==='overview') {
@@ -240,5 +282,5 @@
     const headers=indices.map(i=>String(header[i]??'').trim()||'列 '+(i+1));
     return {headers,indices,rows};
   }
-  window.PosterSheets={attach,activate,bind,worksheets,normalize,rankOf,overviewSettings};
+  window.PosterSheets={attach,activate,changePage,bind,worksheets,normalize,rankOf,overviewSettings};
 })();

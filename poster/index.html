@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=11">
+  <link rel="stylesheet" href="./style.css?v=12">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=11"></script>
-  <script defer src="./render.js?v=11"></script>
-  <script defer src="./crop.js?v=11"></script>
-  <script defer src="./editor.js?v=11"></script>
-  <script defer src="./portraits.js?v=11"></script>
-  <script defer src="./sheets.js?v=11"></script>
-  <script defer src="./app.js?v=11"></script>
+  <script defer src="./styles.js?v=12"></script>
+  <script defer src="./render.js?v=12"></script>
+  <script defer src="./crop.js?v=12"></script>
+  <script defer src="./editor.js?v=12"></script>
+  <script defer src="./portraits.js?v=12"></script>
+  <script defer src="./sheets.js?v=12"></script>
+  <script defer src="./app.js?v=12"></script>
 </head>
 <body>
   <header class="top">
@@ -51,7 +51,10 @@
             <div class="canvas-overlay" id="canvas-overlay" tabindex="0" aria-label="海报画布，点击选择，按 Shift 多选，方向键移动"></div>
           </div>
         </div>
-        <div class="preview-footer"><span id="dimensions"></span><button id="sheet-shortcut"></button><span id="status" role="status" class="muted"></span><button id="edit-data">编辑数据 ↓</button><div id="pages" class="pages" hidden><button id="previous" aria-label="上一张">‹</button><span id="page-number"></span><button id="next" aria-label="下一张">›</button></div></div>
+        <div class="preview-footer"><span id="dimensions"></span><button id="sheet-shortcut"></button><span id="status" role="status" class="muted"></span><button id="edit-data">编辑数据 ↓</button><div id="pages" class="pages"><button id="previous" aria-label="上一张">‹</button><span id="page-number"></span><button id="next" aria-label="下一张">›</button>
+          <button class="page-action" id="append-page">＋ 新增页</button>
+          <button class="page-action" id="remove-page" title="从当前模板移除此页，保留源数据">删除本页</button>
+          <button class="page-action" id="restore-page" hidden>恢复上次删页</button></div></div>
       </section>
       <aside class="panel settings" aria-labelledby="settings-title">
         <h2 id="settings-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6H7M11 6H21 M7 4H11V8H7Z M3 17H13M17 17H21 M13 15H17V19H13Z"/></svg>画布设置</h2>

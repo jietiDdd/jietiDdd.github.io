@@ -217,7 +217,8 @@
       rows.forEach((row,i) => {
         const id = row.id + '-', y = i*h;
         text(id+'rank','名次 · '+row.name,place(row,i),6,y,101,h,39,fg,'center',numberFace);
-        photo(id+'image','配图 · '+row.name,121,y,123,h,row.image,sourceIndex(i),row);
+        const side=Math.min(h,123);
+        photo(id+'image','配图 · '+row.name,121+(123-side)/2,y+(h-side)/2,side,side,row.image,sourceIndex(i),row);
         text(id+'name','名称 · '+row.name,row.name,273,y,217,h,32,fg,'left',titleFace);
         text(id+'value','数值 · '+row.name,value(row),500,y,94,h,36,theme.accent,'center',numberFace);
         text(id+'note','备注 · '+row.name,row.note,609,y+3,185,h-6,19,fg,'left',textFace);
