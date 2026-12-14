@@ -118,9 +118,9 @@
     const bodyHeight = height - bodyTop - 58;
     if(project.route) {
       const {page,size:pageSize,count:pageCount,start}=project.route;
-      return {width,height,bodyTop,bodyHeight,pageSize,pageCount,page,start};
+      return {width,height,bodyTop,bodyHeight,pageSize,pageCount,page,start,indices:project.route.indices};
     }
-    const pageSize = project.template === 'blank' ? 300 : project.template === 'detail' ? 1 : Math.min(12, Math.round(height / 90));
+    const pageSize = project.template === 'overview' ? 96 : project.template === 'blank' ? 300 : project.template === 'detail' ? 1 : Math.min(12, Math.round(height / 90));
     const pageCount = project.template === 'detail' ? 1 : Math.max(1, Math.ceil(project.rows.length / pageSize));
     const page = Math.max(0, Math.min(requestedPage, pageCount - 1));
     return {width, height, bodyTop, bodyHeight, pageSize, pageCount, page, start: page * pageSize};
@@ -136,11 +136,13 @@
     const avatars=settings?.avatars??'leader';
     const selected=new Set(Array.isArray(avatars)?avatars:[]);
     const entries=[];
-    const end=limit ? theme.rows.length : Math.min(theme.rows.length,view.start+view.pageSize);
-    for(let index=view.start;index<end;index++) {
+    const start=limit?(theme.route?.override?.start||0):view.start;
+    const indices=!limit && view.indices ? view.indices :
+      Array.from({length:Math.max(0,Math.min(theme.rows.length-start,limit?Infinity:view.pageSize))},(_,i)=>start+i);
+    if(limit && theme.route?.reverse) indices.reverse();
+    for(const index of indices) {
       const row=theme.rows[index];
-      const match=row.rank.trim().match(/^(?:并列|並列)?\s*(?:第|#)?\s*(\d+)\s*(?:名|位)?$/);
-      const rank=Number(match?.[1])||index+1;
+      const rank=PosterSheets.rankOf(row,index);
       if(limit && rank>limit) continue;
       const avatar=avatars==='leader'?entries.length===0:avatars==='all'||selected.has(rank);
       entries.push({row,index,rank,avatar});
@@ -159,9 +161,10 @@
       nodes.push({id, label, kind:'image', x, y, w, h, source, index, color:row?.photoColor, initials:row ? Array.from(row.name.trim()).slice(0, 2).join('') : ''});
     const line = (id, x, y, w) => shape(id, '分隔线', x, y, w, 1.5, theme.foreground, .32);
     const entries=theme.template==='cover'?coverEntries(theme,view):null;
-    const rank = (row, i) => row.rank || String((entries?.[i]?.index??(view.start+i))+1);
+    const sourceIndex=i=>entries?.[i]?.index??view.indices?.[i]??(view.start+i);
+    const rank = (row, i) => row.rank || String(sourceIndex(i)+1);
     const value = row => row.value + (row.value ? theme.unit : '');
-    const rows = entries ? entries.map(e=>e.row) : theme.rows.slice(view.start, view.start + view.pageSize);
+    const rows = entries ? entries.map(e=>e.row) : view.indices ? view.indices.map(i=>theme.rows[i]) : theme.rows.slice(view.start, view.start + view.pageSize);
 
     const fg = theme.foreground;
     const H = view.height;
@@ -175,12 +178,46 @@
       text('subtitle','副标题',theme.subtitle,inset,81,728,22,16,fg);
       text('footer','页脚',theme.footer,inset,H-42,728,32,17,fg);
     }
-    if (theme.template === 'ranking') {
+    if (theme.template === 'overview') {
+      const opts=theme.book?.overview||PosterSheets.overviewSettings();
+      const count=rows.length;
+      const auto=Math.min(H===450?4:3,Math.max(1,Math.ceil(Math.sqrt(count/(H===450?6:12)))));
+      const columns=Math.min(count||1,opts.columns||auto);
+      const margin=9, gutter=14;
+      const cw=(width-2*margin-(columns-1)*gutter)/columns;
+      const top=H===450?68:86;
+      const maxRows=Math.ceil(count/columns)||1;
+      const step=Math.min(66,(H-top-10)/maxRows);
+      const font=Math.min(step*.78,cw*.082,25);
+      const head=Math.min(cw*.075,17);
+      const rankW=cw*.19, pointsW=cw*.16;
+      const side=opts.avatars?Math.min(step*.86,cw*.145):0;
+      const gap=Math.min(5,cw*.021);
+      const nameLeft=rankW+gap+(side?side+gap:0);
+      const nameW=cw-nameLeft-pointsW-gap;
+      text('overview-title','总榜标题',opts.title?'■ '+opts.title:'',12,6,776,40,24,fg,'center',titleFace);
+      let i=0;
+      for(let c=0;c<columns && i<count;c++) {
+        const x=margin+c*(cw+gutter);
+        const num=Math.floor(count/columns)+(c<count%columns?1:0);
+        const key='overview-'+c+'-';
+        text(key+'rank','名次列头',opts.rankLabel,x,top-21,rankW,19,head,fg,'center',titleFace);
+        text(key+'name','姓名列头',opts.nameLabel,x+rankW,top-21,cw-rankW-pointsW,19,head,fg,'center',titleFace);
+        text(key+'value','分数列头',theme.unit.trim(),x+cw-pointsW,top-21,pointsW,19,head,fg,'right',numberFace);
+        for(let j=0;j<num;j++,i++) {
+          const row=rows[i], id=row.id+'-', y=top+j*step;
+          text(id+'rank','名次 · '+row.name,place(row,i),x,y,rankW,step,font,fg,'right',numberFace);
+          if(side) photo(id+'image','头像 · '+row.name,x+rankW+gap,y+(step-side)/2,side,side,row.image,sourceIndex(i),row);
+          text(id+'name','名称 · '+row.name,row.name,x+nameLeft,y,nameW,step,font,fg,'left',titleFace);
+          text(id+'value','分数 · '+row.name,row.value,x+cw-pointsW,y,pointsW,step,font,fg,'right',numberFace);
+        }
+      }
+    } else if (theme.template === 'ranking') {
       const h = H / Math.max(3,rows.length);
       rows.forEach((row,i) => {
         const id = row.id + '-', y = i*h;
         text(id+'rank','名次 · '+row.name,place(row,i),6,y,101,h,39,fg,'center',numberFace);
-        photo(id+'image','配图 · '+row.name,121,y,123,h,row.image,view.start+i,row);
+        photo(id+'image','配图 · '+row.name,121,y,123,h,row.image,sourceIndex(i),row);
         text(id+'name','名称 · '+row.name,row.name,273,y,217,h,32,fg,'left',titleFace);
         text(id+'value','数值 · '+row.name,value(row),500,y,94,h,36,theme.accent,'center',numberFace);
         text(id+'note','备注 · '+row.name,row.note,609,y+3,185,h-6,19,fg,'left',textFace);

@@ -51,7 +51,7 @@
     if (!raw || typeof raw !== 'object') return {};
     const designs = {};
     for (const [key, design] of Object.entries(raw)) {
-      if (!/^(ranking|detail|cover|bars|blank)-(wide|square|portrait)$/.test(key) || !design || typeof design !== 'object') continue;
+      if (!/^(ranking|overview|detail|cover|bars|blank)-(wide|square|portrait)$/.test(key) || !design || typeof design !== 'object') continue;
       const edits = {};
       for (const [id, edit] of Object.entries(design.edits || {})) {
         if (/^[a-z][a-z0-9-]{0,75}$/.test(id) && id !== 'constructor') edits[id] = cleanEdit(edit);
@@ -250,6 +250,9 @@
     }
 
     function hit(point) {
+      // Dense columns have small targets. Prefer an exact hit before edge tolerance.
+      const direct=nodes().findLast(n=>point.x>=n.x && point.x<n.x+n.w && point.y>=n.y && point.y<n.y+n.h);
+      if(direct) return direct;
       const wiggle = 3 * view.width / overlay.clientWidth;
       return nodes().findLast(n => point.x >= n.x - wiggle && point.x <= n.x + n.w + wiggle &&
         point.y >= n.y - wiggle && point.y <= n.y + n.h + wiggle);

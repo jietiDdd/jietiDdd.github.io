@@ -2,11 +2,26 @@
 // reference its index, so edits are shared and images aren't serialized twice.
 (() => {
   'use strict';
-  const templates = ['ranking','detail','cover','bars','blank'];
+  const templates = ['ranking','overview','detail','cover','bars','blank'];
   const valid = (i,n) => Number.isInteger(i) && i>=0 && i<n;
   const key = (template,page) => template+':'+page;
+  function rankOf(row,index) {
+    const match=String(row.rank??'').normalize('NFKC').trim().match(/^(?:并列|並列)?\s*(?:第|#)?\s*(\d+)\s*(?:名|位)?$/);
+    return Number(match?.[1])||index+1;
+  }
+  function overviewSettings(raw={}) {
+    const positive=(n,fallback)=>Number.isSafeInteger(n)&&n>0?n:fallback;
+    return {
+      size:positive(raw.size,96),from:positive(raw.from,1),to:positive(raw.to,0),
+      columns:[1,2,3,4,5,6].includes(raw.columns)?raw.columns:0,
+      avatars:raw.avatars!==false,
+      title:String(raw.title??'これまでの順位').slice(0,100),
+      rankLabel:String(raw.rankLabel??'順位').slice(0,30),
+      nameLabel:String(raw.nameLabel??'名前').slice(0,30)
+    };
+  }
   function attach(project, saved, cleanRows) {
-    const book = {sheets:[], defaultSheet:0, templates:{}, pages:{}, positions:{}};
+    const book = {sheets:[], defaultSheet:0, templates:{}, pages:{}, positions:{},reverse:{},overview:overviewSettings(saved?.overview||{})};
     if (saved) {
       if (!Array.isArray(saved.sheets) || !saved.sheets.length) throw Error('项目工作表无效');
       book.sheets = saved.sheets.map(s=>{
@@ -32,6 +47,7 @@
       const ok = n=>valid(n,book.sheets.length);
       if (ok(saved.defaultSheet)) book.defaultSheet=saved.defaultSheet;
       for (const t of templates) {
+        if(saved.reverse?.[t]===true) book.reverse[t]=true;
         if (ok(saved.templates?.[t])) book.templates[t]=saved.templates[t];
         if (valid(saved.positions?.[t],Number.MAX_SAFE_INTEGER)) book.positions[t]=saved.positions[t];
       }
@@ -56,12 +72,24 @@
     activate(project,book.positions[project.template]||0);
     return project;
   }
+  // Only the view is reordered. Edits, pictures and fallback ranks keep source indices.
+  function matching(rows,options) {
+    const result=[];
+    rows.forEach((row,index)=>{
+      const rank=rankOf(row,index);
+      if(rank>=options.from && (!options.to || rank<=options.to)) result.push(index);
+    });
+    return result;
+  }
   function activate(p,requested) {
     const {book,template:t}=p;
-    const size= t==='detail'?1:t==='blank'?300:({wide:5,square:9,portrait:11})[p.ratio];
+    const overview=t==='overview'?book.overview:null;
+    const size=overview?.size ?? (t==='detail'?1:t==='blank'?300:({wide:5,square:9,portrait:11})[p.ratio]);
     const base=book.templates[t]??book.defaultSheet;
+    const baseRows=book.sheets[base].rows;
+    const baseMatches=overview?matching(baseRows,overview):null;
     const limited=t==='cover' && book.sheets[base].coverOptions?.limit;
-    let count=limited ? 1 : Math.max(1,Math.ceil(book.sheets[base].rows.length/size));
+    let count=limited ? 1 : Math.max(1,Math.ceil((baseMatches||baseRows).length/size));
     for(const k of Object.keys(book.pages)) {
       const [name,page]=k.split(':');
       if(name===t) count=Math.max(count,Number(page)+1);
@@ -69,8 +97,25 @@
     const page=Math.min(count-1,Math.max(0,requested));
     const override=book.pages[key(t,page)];
     const sheet=override?.sheet??base;
-    const start=override ? Math.min(override.start,Math.max(0,book.sheets[sheet].rows.length-1)) : page*size;
-    p.route={page,count,size,sheet,base,start,override};
+    const rows=book.sheets[sheet].rows;
+    const matches=overview && sheet!==base?matching(rows,overview):baseMatches;
+    const total=(matches||rows).length;
+    const reverse=!!book.reverse[t];
+    const offset=override?Math.min(override.start,Math.max(0,rows.length-1)):page*size;
+    let indices=[];
+    if(override) {
+      // A manually chosen start row pins a slice of that sheet.
+      const first=matches?matches.findIndex(i=>i>=offset):offset;
+      if(first>=0) for(let i=first;i<Math.min(total,first+size);i++) indices.push(matches?matches[i]:i);
+      if(reverse) indices.reverse();
+    } else {
+      for(let i=offset;i<Math.min(total,offset+size);i++) {
+        const j=reverse?total-1-i:i;
+        indices.push(matches?matches[j]:j);
+      }
+    }
+    const start=indices[0]??rows.length;
+    p.route={page,count,size,sheet,base,start,override,indices,total,reverse};
     book.positions[t]=page;
     if(t==='detail') p.detail=start;
     return page;
@@ -134,5 +179,5 @@
     const headers=indices.map(i=>String(header[i]??'').trim()||'列 '+(i+1));
     return {headers,indices,rows};
   }
-  window.PosterSheets={attach,activate,bind,worksheets,normalize};
+  window.PosterSheets={attach,activate,bind,worksheets,normalize,rankOf,overviewSettings};
 })();

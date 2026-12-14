@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=9">
+  <link rel="stylesheet" href="./style.css?v=10">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=9"></script>
-  <script defer src="./render.js?v=9"></script>
-  <script defer src="./crop.js?v=9"></script>
-  <script defer src="./editor.js?v=9"></script>
-  <script defer src="./portraits.js?v=9"></script>
-  <script defer src="./sheets.js?v=9"></script>
-  <script defer src="./app.js?v=9"></script>
+  <script defer src="./styles.js?v=10"></script>
+  <script defer src="./render.js?v=10"></script>
+  <script defer src="./crop.js?v=10"></script>
+  <script defer src="./editor.js?v=10"></script>
+  <script defer src="./portraits.js?v=10"></script>
+  <script defer src="./sheets.js?v=10"></script>
+  <script defer src="./app.js?v=10"></script>
 </head>
 <body>
   <header class="top">
@@ -29,6 +29,7 @@
         <h2 id="template-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3H10V21H3Z M14 3H21V10H14Z M14 14H21V21H14Z"/></svg>模板</h2>
         <div class="template-list" id="templates">
           <button data-template="ranking"><canvas width="400" height="225" aria-hidden="true"></canvas><span>图文榜单</span></button>
+          <button data-template="overview"><canvas width="400" height="225" aria-hidden="true"></canvas><span>多栏总榜</span></button>
           <button data-template="detail"><canvas width="400" height="225" aria-hidden="true"></canvas><span>角色详情</span></button>
           <button data-template="cover"><canvas width="400" height="225" aria-hidden="true"></canvas><span>封面排行</span></button>
           <button data-template="bars"><canvas width="400" height="225" aria-hidden="true"></canvas><span>条形对比</span></button>
@@ -92,6 +93,26 @@
           <div class="layer-helpers"><button id="find-layer">从图层中选取</button><button id="restore-hidden" hidden>恢复隐藏的模板元素</button></div>
         </details>
         <div id="canvas-settings">
+          <label class="reverse-setting"><input type="checkbox" id="reverse-order">本模板倒序展示</label>
+          <section id="overview-options" hidden>
+            <div class="bind-head"><b>多栏总榜</b><button id="overview-reset">重置范围</button></div>
+            <div class="field-pair">
+              <label>每页条数<input id="overview-size" type="number" min="1" step="1" required></label>
+              <label>分栏<select id="overview-columns"><option value="0">自动</option><option value="1">1 栏</option><option value="2">2 栏</option><option value="3">3 栏</option><option value="4">4 栏</option><option value="5">5 栏</option><option value="6">6 栏</option></select></label>
+            </div>
+            <div class="field-pair">
+              <label>起始名次<input id="overview-from" type="number" min="1" placeholder="1"></label>
+              <label>截止名次<input id="overview-to" type="number" min="1" placeholder="不限"></label>
+            </div>
+            <div class="bind-head"><label class="checkbox"><input id="overview-avatars" type="checkbox">显示头像</label><button class="primary" id="overview-apply">应用范围</button></div>
+            <p id="overview-error" role="alert" class="error"></p>
+            <p class="muted" id="overview-info"></p>
+            <details><summary>标题与列头</summary>
+              <label>标题<input id="overview-title" maxlength="100"></label>
+              <div class="field-pair"><label>名次列<input id="overview-rank" maxlength="30"></label><label>姓名列<input id="overview-name" maxlength="30"></label></div>
+              <p class="muted">分数列头使用下方的数值单位。</p>
+            </details>
+          </section>
           <section id="binding">
             <div class="bind-head"><b>数据来源</b><button id="import-here">导入表格</button></div>
             <label>模板默认表<select id="template-sheet"></select></label>

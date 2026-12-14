@@ -158,7 +158,7 @@ td img{width:30px;height:26px;object-fit:cover;border-radius:4px}
 .workspace{grid-template-columns:minmax(0,1fr) 245px;grid-template-rows:auto 560px auto}
 .templates{grid-column:1/-1;padding:10px 16px;border-bottom:1px solid var(--line)}
 .templates h2{display:none}
-.template-list{grid-template-columns:repeat(5,minmax(0,1fr));margin:0}
+.template-list{grid-template-columns:repeat(6,minmax(0,1fr));margin:0}
 .template-list button{display:flex;justify-content:center;align-items:center;padding:3px}
 .template-list canvas{width:60px}
 .template-list [aria-pressed=true]:after,nav{display:none}
@@ -185,9 +185,9 @@ td img{width:30px;height:26px;object-fit:cover;border-radius:4px}
 .data-panel button{font-size:11px;padding-inline:6px}
 .resize-handle{width:14px;height:14px}
 }
-/* Keep all five layouts visible on short laptop displays. */
+/* Keep all layouts visible on short laptop displays. */
 @media(min-width:1051px){
-.template-list button{width:min(100%,max(110px,calc(26vh - 91px)));justify-self:center}
+.template-list button{width:min(100%,max(110px,calc(21vh - 81px)));justify-self:center}
 .template-list{gap:10px}
 }
 .template-list [data-template=blank] canvas{background:linear-gradient(90deg,transparent 49%,#898d9d 49% 51%,transparent 51%) center/22px 22px no-repeat,linear-gradient(0deg,transparent 49%,#898d9d 49% 51%,transparent 51%) center/22px 22px no-repeat,#f6f7fb;border:1px dashed #b2b7c8}
@@ -247,3 +247,13 @@ td img{width:30px;height:26px;object-fit:cover;border-radius:4px}
 #cover-ranks label{display:flex;align-items:center;background:#f6f7fb;border-radius:5px;cursor:pointer;padding:5px 2px;overflow-wrap:anywhere}
 #cover-ranks input{accent-color:var(--brand);flex:none}
 #cover-ranks label:has(:checked){color:var(--brand);background:var(--soft)}
+
+.reverse-setting{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink)}
+.reverse-setting input,#overview-avatars{accent-color:var(--brand)}
+#overview-options{padding:12px;background:#f6f7fb;border-radius:10px;margin-bottom:12px}
+#overview-options .checkbox{display:flex;gap:5px;align-items:center;margin:0}
+#overview-options button{padding:5px 9px;font-size:12px}
+#overview-options summary{font-weight:600;margin:10px 0}
+#overview-info{line-height:1.65}
+@media(min-width:761px) and (max-width:900px){.template-list canvas{width:43px}}
+@media(max-width:450px){.template-list{grid-template-columns:repeat(3,minmax(0,1fr))}.template-list canvas{width:76%;margin:auto}}

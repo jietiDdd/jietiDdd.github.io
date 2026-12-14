@@ -79,7 +79,7 @@
     for (const field of ['background', 'foreground', 'accent']) {
       if (/^#[0-9a-f]{6}$/i.test(value[field])) state[field] = value[field];
     }
-    if (['ranking', 'detail', 'cover', 'bars', 'blank'].includes(value.template)) state.template = value.template;
+    if (['ranking', 'overview', 'detail', 'cover', 'bars', 'blank'].includes(value.template)) state.template = value.template;
     if (['wide', 'square', 'portrait'].includes(value.ratio)) state.ratio = value.ratio;
     if (Object.hasOwn(PosterStyles.presets, value.fontPreset)) state.fontPreset = value.fontPreset;
     for (const field of ['titleFace', 'bodyFace', 'numberFace']) {
@@ -224,7 +224,18 @@
     for (const button of document.querySelectorAll('[data-template]')) {
       button.setAttribute('aria-pressed', button.dataset.template === project.template);
     }
-    $('captions').hidden = ['ranking','detail','blank'].includes(project.template);
+    $('captions').hidden = ['ranking','overview','detail','blank'].includes(project.template);
+    $('reverse-order').checked=!!project.book.reverse[project.template];
+    $('overview-options').hidden=project.template!=='overview';
+    if(project.template==='overview') {
+      const opts=project.book.overview;
+      for(const field of ['size','columns','from','to']) $('overview-'+field).value=field==='to'&&!opts.to?'':String(opts[field]);
+      $('overview-avatars').checked=opts.avatars;
+      $('overview-error').textContent='';
+      $('overview-title').value=opts.title;
+      $('overview-rank').value=opts.rankLabel;
+      $('overview-name').value=opts.nameLabel;
+    }
     $('detail-picker').hidden = project.template !== 'detail';
     $('cover-picker').hidden = project.template !== 'cover';
     $('cover-options').hidden = project.template !== 'cover';
@@ -405,6 +416,9 @@
   }
 
   function editCanvasText(node) {
+    if(node.id==='overview-title') return $('overview-title');
+    const header=/^overview-\d+-(rank|name|value)$/.exec(node.id);
+    if(header) return header[1]==='value'?document.querySelector('[data-field="unit"]'):$('overview-'+header[1]);
     if (['title','subtitle','footer'].includes(node.id)) {
       return document.querySelector('[data-field="' + node.id + '"]');
     }
@@ -416,7 +430,7 @@
     // A canvas element may belong to another table batch.
     const key=match[2], row=project.rows[index];
     return {value:row[key],maxLength:{rank:32,name:160,value:50,note:2147483647}[key],
-      dispatchEvent(){row[key]=this.value;showDetailRows();showBindings();edit();}};
+      dispatchEvent(){row[key]=this.value;if(key==='rank'&&project.template==='overview') page=PosterSheets.activate(project,page);showDetailRows();showBindings();edit();}};
   }
 
   const editor = PosterEditor.create({
@@ -528,9 +542,14 @@
     sheetOptions($('page-sheet'),r.override?.sheet??-1,'跟随模板');
     chooseIndex('jump-page',r.count,r.page,i=>'第 '+(i+1)+' 页');
     $('start-field').hidden=!r.override || detail;
-    if(r.override && !detail) chooseIndex('start-row',rows.length,r.start,i=>(i+1)+' · '+rows[i].name);
+    if(r.override && !detail) chooseIndex('start-row',rows.length,r.override.start,i=>(i+1)+' · '+rows[i].name);
     const name=book.sheets[r.sheet].name;
-    $('source-info').textContent=name+' · '+(rows[r.start]?'第 '+(r.start+1)+'–'+Math.min(rows.length,r.start+r.size)+' 行':'此页没有数据，请指定工作表');
+    $('source-info').textContent=name+' · '+(r.indices.length?'第 '+(r.start+1)+'–'+(r.indices.at(-1)+1)+' 行':'本页没有匹配数据');
+    if(template==='overview') {
+      $('overview-info').textContent=r.indices.length
+        ? '范围内 '+r.total+' 条 · 本页 '+r.indices.length+' 条，先向下再向右排列。'
+        : '没有符合条件的数据，请调整名次范围或工作表。';
+    }
     if(template==='cover') {
       showCoverOptions();
       if(coverSheet().coverOptions?.limit) $('source-info').textContent=name+' · 按名次展示';
@@ -550,6 +569,34 @@
   }
   function assign(scope,index,target=page,start=0) {
     navigate(PosterSheets.bind(project,scope,index,target,start));
+  }
+  $('reverse-order').onchange=event=>{
+    project.book.reverse[project.template]=event.target.checked;
+    navigate(project.route.override?page:0);
+  };
+  $('overview-apply').onclick=()=>{
+    const size=Number($('overview-size').value);
+    const from=Number($('overview-from').value||1);
+    const to=Number($('overview-to').value||0);
+    if(['size','from','to'].some(k=>$('overview-'+k).validity?.valid===false) ||
+       ![size,from,to].every(Number.isSafeInteger) || size<1 || from<1 || (to && to<from)) {
+      $('overview-error').textContent='请填写正整数，截止名次不得小于起始名次。倒序请用上方开关。';
+      return;
+    }
+    Object.assign(project.book.overview,{size,from,to});
+    navigate(project.route.override?page:0);
+  };
+  $('overview-reset').onclick=()=>{
+    Object.assign(project.book.overview,{size:96,from:1,to:0});
+    navigate(project.route.override?page:0);
+  };
+  for(const field of ['size','from','to']) $('overview-'+field).onkeydown=event=>{
+    if(event.key==='Enter') $('overview-apply').click();
+  };
+  $('overview-avatars').onchange=event=>{project.book.overview.avatars=event.target.checked;edit();};
+  $('overview-columns').onchange=event=>{project.book.overview.columns=Number(event.target.value);edit();};
+  for(const [id,field] of [['title','title'],['name','nameLabel'],['rank','rankLabel']]) {
+    $('overview-'+id).addEventListener('input',e=>{project.book.overview[field]=e.target.value;edit();});
   }
   $('template-sheet').onchange=e=>{
     const index=Number(e.target.value);
@@ -852,8 +899,9 @@
   }));
   $('detail-row').onchange=event=>{
     const i=Number(event.target.value);
-    if(project.route.override || project.book.pages['detail:'+i]) assign('page',project.route.sheet,page,i);
-    else navigate(i);
+    const target=project.route.reverse?project.rows.length-1-i:i;
+    if(project.route.override || project.book.pages['detail:'+target]) assign('page',project.route.sheet,page,i);
+    else navigate(target);
   };
   $('cover-edit').onclick = () => editCover();
   $('clear-cover').onclick = () => {
@@ -868,6 +916,7 @@
     const {row, rowField} = event.target.dataset;
     if (!rowField) return;
     project.rows[row][rowField] = event.target.value;
+    if(rowField==='rank' && project.template==='overview') page=PosterSheets.activate(project,page);
     if (rowField === 'rank' || rowField === 'name') {showDetailRows(); showBindings();}
     edit();
   });
@@ -892,7 +941,7 @@
     project.rows.push(blankRow());
     const {override,sheet,size}=project.route;
     const last=project.rows.length-1;
-    const target=Math.floor(last/size);
+    const target=project.route.reverse?0:Math.floor(last/size);
     if(project.template==='cover' && coverSheet().coverOptions?.limit) navigate(page);
     else if(override) assign('page',sheet,page,target*size);
     else if(!project.book.pages[project.template+':'+target]) navigate(target);
@@ -1049,7 +1098,10 @@
       const full = document.createElement('canvas');
       demo.template = button.dataset.template;
       if (demo.template==='blank') continue;
-      PosterRender.draw(full,demo,0,src => photos[posterPortraits.indexOf(src)]);
+      const sample=demo.template==='overview'?{...demo,rows:Array.from({length:48},(_,i)=>({
+        ...demo.rows[i%demo.rows.length],rank:String(i+1),value:String(190-i*3)
+      }))}:demo;
+      PosterRender.draw(full,sample,0,src => photos[posterPortraits.indexOf(src)]);
       small.getContext('2d').drawImage(full,0,0,small.width,small.height);
     }
   }
