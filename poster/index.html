@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./style.css?v=14">
   <script defer src="../charts/core.js"></script>
   <script defer src="./styles.js?v=14"></script>
-  <script defer src="./render.js?v=14"></script>
+  <script defer src="./render.js?v=15"></script>
   <script defer src="./crop.js?v=14"></script>
   <script defer src="./editor.js?v=14"></script>
   <script defer src="./portraits.js?v=14"></script>
@@ -159,11 +159,11 @@
         <label id="detail-picker" hidden>展示条目<select id="detail-row"></select><input type="number" min="1" step="1" id="detail-row-number" hidden></label>
         <label id="detail-bg-field" hidden>角色详情背景
           <select data-field="detailBackground" id="detail-background">
-            <option value="blur">角色图虚化</option>
+            <option value="blur">角色图黑白虚化</option>
             <option value="black">经典黑底</option>
             <option value="solid">画布底色</option>
           </select>
-          <span class="muted">应用于所有角色详情页。虚化随角色切换，无图时使用画布底色。</span>
+          <span class="muted">设置适用于所有角色详情页。虚化不改变主图颜色，缺图时虚化背景改用画布底色。</span>
         </label>
         <button id="notes-edit" hidden>选择备注列</button>
         <button id="metrics-edit" hidden>编辑详情表格</button>

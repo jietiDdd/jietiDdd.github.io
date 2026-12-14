@@ -398,9 +398,10 @@
     const ctx = canvas.getContext('2d');
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     const black = theme.template === 'detail' && theme.detailBackground === 'black';
-    rect(ctx, 0, 0, width, view.height, black ? '#202020' : theme.background);
     const back = nodes.find(n=>n.backdrop);
     const img = back && getImage(back.source);
+    // A neutral base keeps the translucent grayscale backdrop free of palette tint.
+    rect(ctx, 0, 0, width, view.height, (black || img?.naturalWidth) ? '#202020' : theme.background);
     if (img?.naturalWidth) {
       ctx.save();
       ctx.globalAlpha=.42;
