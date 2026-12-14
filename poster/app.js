@@ -229,6 +229,16 @@
     $('overview-options').hidden=project.template!=='overview';
     if(project.template==='overview') {
       const opts=project.book.overview;
+      const {rule,indices,count}=project.route;
+      $('local-page').textContent='第 '+(page+1)+' 页 · '+(rule?'自定义':'自动');
+      $('local-mode').value=rule?.from?'range':'count';
+      $('local-size').value=String(rule?.size||opts.size);
+      const ranks=indices.map(i=>PosterSheets.rankOf(project.rows[i],i));
+      $('local-from').value=rule?.from??(ranks.length?Math.min(ranks[0],ranks.at(-1)):'');
+      $('local-to').value=rule?.to??(ranks.length?Math.max(ranks[0],ranks.at(-1)):'');
+      $('local-next').textContent=page+1<count?'下一页 →':'＋ 新增页';
+      $('local-error').textContent='';
+      showLocalMode();
       for(const field of ['size','columns','from','to']) $('overview-'+field).value=field==='to'&&!opts.to?'':String(opts[field]);
       $('overview-avatars').checked=opts.avatars;
       $('overview-error').textContent='';
@@ -541,13 +551,13 @@
     sheetOptions($('template-sheet'),book.templates[template]??-1,'默认 · '+book.sheets[book.defaultSheet].name);
     sheetOptions($('page-sheet'),r.override?.sheet??-1,'跟随模板');
     chooseIndex('jump-page',r.count,r.page,i=>'第 '+(i+1)+' 页');
-    $('start-field').hidden=!r.override || detail;
+    $('start-field').hidden=!r.override || detail || !!r.rule?.from;
     if(r.override && !detail) chooseIndex('start-row',rows.length,r.override.start,i=>(i+1)+' · '+rows[i].name);
     const name=book.sheets[r.sheet].name;
     $('source-info').textContent=name+' · '+(r.indices.length?'第 '+(r.start+1)+'–'+(r.indices.at(-1)+1)+' 行':'本页没有匹配数据');
     if(template==='overview') {
       $('overview-info').textContent=r.indices.length
-        ? '范围内 '+r.total+' 条 · 本页 '+r.indices.length+' 条，先向下再向右排列。'
+        ? '本页 '+r.indices.length+' 条 · 第 '+PosterSheets.rankOf(rows[r.start],r.start)+'–'+PosterSheets.rankOf(rows[r.indices.at(-1)],r.indices.at(-1))+' 名'
         : '没有符合条件的数据，请调整名次范围或工作表。';
     }
     if(template==='cover') {
@@ -573,6 +583,45 @@
   $('reverse-order').onchange=event=>{
     project.book.reverse[project.template]=event.target.checked;
     navigate(project.route.override?page:0);
+  };
+  function showLocalMode() {
+    const range=$('local-mode').value==='range';
+    $('local-count').hidden=range;
+    $('local-range').hidden=!range;
+    $('local-help').textContent=range?'直接从本页工作表取指定名次，包含并列，不受默认条数限制。':
+      project.route.override?'从本页指定的起始行取数。':'接续上一页，后面的自动页随条数调整。';
+    $('local-error').textContent='';
+  }
+  $('local-mode').onchange=showLocalMode;
+  $('local-apply').onclick=()=>{
+    const range=$('local-mode').value==='range';
+    const rule={};
+    for(const field of range?['from','to']:['size']) {
+      const input=$('local-'+field);
+      const n=Number(input.value);
+      if(!Number.isSafeInteger(n)||n<1||input.validity?.valid===false) {
+        $('local-error').textContent='请填写正整数。';
+        return;
+      }
+      rule[field]=n;
+    }
+    if(range && rule.to<rule.from) {
+      $('local-error').textContent='截止名次不能小于起始名次。';
+      return;
+    }
+    project.book.overviewPages[page]=rule;
+    navigate(page,'已更新第 '+(page+1)+' 页');
+  };
+  $('local-reset').onclick=()=>{
+    delete project.book.overviewPages[page];
+    navigate(page);
+  };
+  $('local-next').onclick=()=>{
+    if(page+1<project.route.count) navigate(page+1);
+    else $('extra-page').click();
+  };
+  for(const field of ['size','from','to']) $('local-'+field).onkeydown=e=>{
+    if(e.key==='Enter') $('local-apply').click();
   };
   $('overview-apply').onclick=()=>{
     const size=Number($('overview-size').value);
@@ -942,7 +991,7 @@
     const {override,sheet,size}=project.route;
     const last=project.rows.length-1;
     const target=project.route.reverse?0:Math.floor(last/size);
-    if(project.template==='cover' && coverSheet().coverOptions?.limit) navigate(page);
+    if(project.template==='overview' || (project.template==='cover' && coverSheet().coverOptions?.limit)) navigate(page);
     else if(override) assign('page',sheet,page,target*size);
     else if(!project.book.pages[project.template+':'+target]) navigate(target);
     else navigate(page,'已添加行，目标页使用了单独的数据表');

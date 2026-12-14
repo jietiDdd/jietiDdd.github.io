@@ -21,7 +21,7 @@
     };
   }
   function attach(project, saved, cleanRows) {
-    const book = {sheets:[], defaultSheet:0, templates:{}, pages:{}, positions:{},reverse:{},overview:overviewSettings(saved?.overview||{})};
+    const book = {sheets:[], defaultSheet:0, templates:{}, pages:{}, positions:{},overviewPages:{},reverse:{},overview:overviewSettings(saved?.overview||{})};
     if (saved) {
       if (!Array.isArray(saved.sheets) || !saved.sheets.length) throw Error('项目工作表无效');
       book.sheets = saved.sheets.map(s=>{
@@ -50,6 +50,13 @@
         if(saved.reverse?.[t]===true) book.reverse[t]=true;
         if (ok(saved.templates?.[t])) book.templates[t]=saved.templates[t];
         if (valid(saved.positions?.[t],Number.MAX_SAFE_INTEGER)) book.positions[t]=saved.positions[t];
+      }
+      const positive=n=>Number.isSafeInteger(n)&&n>0;
+      for(const [k,v] of Object.entries(saved.overviewPages||{})) {
+        if(!valid(Number(k),Number.MAX_SAFE_INTEGER)||String(Number(k))!==k) continue;
+        if(positive(v?.size)) book.overviewPages[k]={size:v.size};
+        else if(positive(v?.from)&&positive(v.to)&&v.to>=v.from)
+          book.overviewPages[k]={from:v.from,to:v.to};
       }
       for(const [k,v] of Object.entries(saved.pages||{})) {
         const [t,i]=k.split(':');
@@ -81,15 +88,78 @@
     });
     return result;
   }
+  // Count pages consume the next rows. An explicit interval anchors the
+  // following automatic pages after its last entry in display order.
+  function overviewRoute(book,base,requested) {
+    const opts=book.overview, reverse=!!book.reverse.overview;
+    const rows=book.sheets[base].rows;
+    const order=matching(rows,opts);
+    if(reverse) order.reverse();
+    const special=new Set(Object.keys(book.overviewPages).map(Number));
+    for(const k of Object.keys(book.pages))
+      if(k.startsWith('overview:')) special.add(Number(k.split(':')[1]));
+    let cursor=0, next=0, selected;
+    function automatic(until) {
+      if(requested>=next && requested<until) {
+        const start=cursor+(requested-next)*opts.size;
+        selected=order.slice(start,start+opts.size);
+      }
+      cursor=Math.min(order.length,cursor+(until-next)*opts.size);
+      next=until;
+    }
+    for(const i of [...special].sort((a,b)=>a-b)) {
+      automatic(i);
+      const rule=book.overviewPages[i];
+      const pinned=book.pages[key('overview',i)];
+      const size=rule?.size||opts.size;
+      if(rule?.from) {
+        if(i===requested) {
+          selected=matching(book.sheets[pinned?.sheet??base].rows,rule);
+          if(reverse) selected.reverse();
+        }
+        if(!pinned || pinned.sheet===base) {
+          const end=reverse?rule.from:rule.to;
+          cursor=order.findLastIndex(index=>{
+            const rank=rankOf(rows[index],index);
+            return reverse?rank>=end:rank<=end;
+          })+1;
+        } else cursor+=size;
+      } else {
+        if(i===requested) {
+          if(pinned) {
+            const source=book.sheets[pinned.sheet].rows;
+            const start=Math.min(pinned.start,Math.max(0,source.length-1));
+            selected=matching(source,opts).filter(index=>index>=start).slice(0,size);
+            if(reverse) selected.reverse();
+          } else selected=order.slice(cursor,cursor+size);
+        }
+        cursor+=size;
+      }
+      next=i+1;
+    }
+    const count=Math.max(1,next+Math.ceil(Math.max(0,order.length-cursor)/opts.size));
+    const page=Math.max(0,Math.min(count-1,requested));
+    if(page!==requested) return overviewRoute(book,base,page);
+    automatic(count);
+    const override=book.pages[key('overview',page)];
+    const sheet=override?.sheet??base;
+    const rule=book.overviewPages[page];
+    const indices=selected||[];
+    return {page,count,base,sheet,override,indices,reverse,rule,
+      size:rule?.from?Math.max(1,indices.length):rule?.size||opts.size,
+      start:indices[0]??book.sheets[sheet].rows.length,total:order.length};
+  }
   function activate(p,requested) {
     const {book,template:t}=p;
-    const overview=t==='overview'?book.overview:null;
-    const size=overview?.size ?? (t==='detail'?1:t==='blank'?300:({wide:5,square:9,portrait:11})[p.ratio]);
     const base=book.templates[t]??book.defaultSheet;
+    if(t==='overview') {
+      p.route=overviewRoute(book,base,Number.isSafeInteger(requested)?requested:0);
+      return book.positions[t]=p.route.page;
+    }
+    const size=t==='detail'?1:t==='blank'?300:({wide:5,square:9,portrait:11})[p.ratio];
     const baseRows=book.sheets[base].rows;
-    const baseMatches=overview?matching(baseRows,overview):null;
     const limited=t==='cover' && book.sheets[base].coverOptions?.limit;
-    let count=limited ? 1 : Math.max(1,Math.ceil((baseMatches||baseRows).length/size));
+    let count=limited ? 1 : Math.max(1,Math.ceil(baseRows.length/size));
     for(const k of Object.keys(book.pages)) {
       const [name,page]=k.split(':');
       if(name===t) count=Math.max(count,Number(page)+1);
@@ -98,22 +168,13 @@
     const override=book.pages[key(t,page)];
     const sheet=override?.sheet??base;
     const rows=book.sheets[sheet].rows;
-    const matches=overview && sheet!==base?matching(rows,overview):baseMatches;
-    const total=(matches||rows).length;
+    const total=rows.length;
     const reverse=!!book.reverse[t];
-    const offset=override?Math.min(override.start,Math.max(0,rows.length-1)):page*size;
-    let indices=[];
-    if(override) {
-      // A manually chosen start row pins a slice of that sheet.
-      const first=matches?matches.findIndex(i=>i>=offset):offset;
-      if(first>=0) for(let i=first;i<Math.min(total,first+size);i++) indices.push(matches?matches[i]:i);
-      if(reverse) indices.reverse();
-    } else {
-      for(let i=offset;i<Math.min(total,offset+size);i++) {
-        const j=reverse?total-1-i:i;
-        indices.push(matches?matches[j]:j);
-      }
-    }
+    const offset=override?Math.min(override.start,Math.max(0,total-1)):page*size;
+    const indices=[];
+    for(let i=offset;i<Math.min(total,offset+size);i++)
+      indices.push(reverse&&!override?total-1-i:i);
+    if(reverse&&override) indices.reverse();
     const start=indices[0]??rows.length;
     p.route={page,count,size,sheet,base,start,override,indices,total,reverse};
     book.positions[t]=page;

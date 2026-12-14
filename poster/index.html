@@ -7,15 +7,15 @@
   <meta name="description" content="导入表格或手动编辑数据，用榜单、详情卡、封面榜和条形图制作海报。">
   <title>图表海报 · Poster Studio</title>
   <link rel="icon" href="/img/fluid.png">
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=11">
   <script defer src="../charts/core.js"></script>
-  <script defer src="./styles.js?v=10"></script>
-  <script defer src="./render.js?v=10"></script>
-  <script defer src="./crop.js?v=10"></script>
-  <script defer src="./editor.js?v=10"></script>
-  <script defer src="./portraits.js?v=10"></script>
-  <script defer src="./sheets.js?v=10"></script>
-  <script defer src="./app.js?v=10"></script>
+  <script defer src="./styles.js?v=11"></script>
+  <script defer src="./render.js?v=11"></script>
+  <script defer src="./crop.js?v=11"></script>
+  <script defer src="./editor.js?v=11"></script>
+  <script defer src="./portraits.js?v=11"></script>
+  <script defer src="./sheets.js?v=11"></script>
+  <script defer src="./app.js?v=11"></script>
 </head>
 <body>
   <header class="top">
@@ -95,18 +95,29 @@
         <div id="canvas-settings">
           <label class="reverse-setting"><input type="checkbox" id="reverse-order">本模板倒序展示</label>
           <section id="overview-options" hidden>
-            <div class="bind-head"><b>多栏总榜</b><button id="overview-reset">重置范围</button></div>
+            <div class="bind-head"><b id="local-page"></b><button id="local-reset">本页恢复自动</button></div>
+            <label>本页展示方式<select id="local-mode"><option value="count">按条数</option><option value="range">按名次范围</option></select></label>
+            <label id="local-count">本页条数<input id="local-size" type="number" min="1" step="1"></label>
+            <div id="local-range" class="field-pair" hidden>
+              <label>从第几名<input id="local-from" type="number" min="1" step="1"></label>
+              <label>到第几名<input id="local-to" type="number" min="1" step="1"></label>
+            </div>
+            <p class="muted" id="local-help"></p>
+            <div class="bind-head"><button id="local-apply" class="primary">仅应用到本页</button><button id="local-next">下一页 →</button></div>
+            <p class="error" id="local-error" role="alert"></p>
+            <p class="muted" id="overview-info"></p>
+            <details><summary>模板默认分页与分栏</summary>
             <div class="field-pair">
-              <label>每页条数<input id="overview-size" type="number" min="1" step="1" required></label>
+              <label>默认每页条数<input id="overview-size" type="number" min="1" step="1" required></label>
               <label>分栏<select id="overview-columns"><option value="0">自动</option><option value="1">1 栏</option><option value="2">2 栏</option><option value="3">3 栏</option><option value="4">4 栏</option><option value="5">5 栏</option><option value="6">6 栏</option></select></label>
             </div>
             <div class="field-pair">
               <label>起始名次<input id="overview-from" type="number" min="1" placeholder="1"></label>
               <label>截止名次<input id="overview-to" type="number" min="1" placeholder="不限"></label>
             </div>
-            <div class="bind-head"><label class="checkbox"><input id="overview-avatars" type="checkbox">显示头像</label><button class="primary" id="overview-apply">应用范围</button></div>
+            <div class="bind-head"><label class="checkbox"><input id="overview-avatars" type="checkbox">显示头像</label><button class="primary" id="overview-apply">应用默认值</button></div>
             <p id="overview-error" role="alert" class="error"></p>
-            <p class="muted" id="overview-info"></p>
+            <button id="overview-reset">恢复模板默认值</button></details>
             <details><summary>标题与列头</summary>
               <label>标题<input id="overview-title" maxlength="100"></label>
               <div class="field-pair"><label>名次列<input id="overview-rank" maxlength="30"></label><label>姓名列<input id="overview-name" maxlength="30"></label></div>
