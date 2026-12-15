@@ -1,0 +1,35 @@
+{
+  "name": "studio",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/lang-java": "^6.0.3",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "^1.2.5",
+    "dompurify": "^3.5.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "github-markdown-css": "^4.0.0",
+    "highlight.js": "^11.13.0",
+    "js-yaml": "^5.6.0",
+    "lucide": "^1.91.0",
+    "marked": "^18.4.2",
+    "mathjax": "^3.2.2"
+  },
+  "private": true
+}
