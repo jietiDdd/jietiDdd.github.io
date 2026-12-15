@@ -903,6 +903,7 @@ try {
 } catch {}
 function theme(light) {
   document.documentElement.classList.toggle("light", light);
+  cm?.dispatch({});
   appearance($(".preview"));
   $("#theme").title = light ? "切换深色模式" : "切换浅色模式";
   $("#theme").textContent = light ? "☾" : "☀";

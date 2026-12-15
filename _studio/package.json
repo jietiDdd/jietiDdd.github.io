@@ -2,8 +2,10 @@
   "name": "studio",
   "version": "1.0.0",
   "description": "",
+  "main": "index.js",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "offline": "node build.mjs --offline"
   },
   "keywords": [],
   "author": "",
@@ -21,6 +23,11 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.3",
     "@lezer/highlight": "^1.2.5",
+    "@shikijs/core": "^4.6.1",
+    "@shikijs/engine-javascript": "^4.6.1",
+    "@shikijs/langs": "^4.6.1",
+    "@shikijs/themes": "^4.6.1",
+    "@shikijs/vscode-textmate": "^10.1.0",
     "dompurify": "^3.5.1",
     "esbuild": "^0.28.2",
     "fflate": "^0.8.4",
@@ -30,6 +37,5 @@
     "lucide": "^1.91.0",
     "marked": "^18.4.2",
     "mathjax": "^3.2.2"
-  },
-  "private": true
+  }
 }

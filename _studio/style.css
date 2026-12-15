@@ -849,33 +849,84 @@ blockquote {
 }
 #source .cm-scroller {
   font:
-    15px/1.8 Consolas,
+    15px/26px Consolas,
     "SFMono-Regular",
+    "Liberation Mono",
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Noto Sans CJK SC",
     monospace;
+  font-variant-ligatures: none;
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-#source .cm-gutters {
-  background: var(--well);
-  border: none;
-  color: var(--muted);
-  font-size: 12px;
+#source .cm-editor {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  --ln: #929292;
+  --current: #e0e0e0;
+  --row: #282828;
+  --select: #264f78;
+  --rule: #303030;
 }
-#source .cm-activeLine {
-  background: #719acf13;
+.light #source .cm-editor {
+  background: #fff;
+  color: #000;
+  --ln: #637887;
+  --current: #152b45;
+  --row: #f3f6fa;
+  --select: #add6ff;
+  --rule: #e8edf2;
 }
-#source .cm-line {
-  padding: 0 12px;
+#source .tm-token {
+  color: var(--token, inherit);
 }
-#source .cm-content,
-#source .cm-gutter {
-  padding: 16px 0;
+#source .cm-scroller {
+  background-color: inherit;
 }
 #source .cm-content {
-  caret-color: var(--heading);
+  padding: 16px 0;
+  caret-color: var(--current);
+  --gutter: 48px;
 }
-#source .cm-lineNumbers .cm-gutterElement {
-  padding: 0 5px 0 10px;
+#source .cm-line {
+  position: relative;
+  padding: 0 14px 0 calc(var(--gutter) + 14px);
+  line-height: 26px;
+}
+#source .cm-line[data-line]::before {
+  content: attr(data-line);
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--gutter);
+  box-sizing: border-box;
+  padding-right: 10px;
+  border-right: 1px solid var(--rule);
+  color: var(--ln);
+  font-size: 13px;
+  line-height: inherit;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  user-select: none;
+}
+#source .cm-activeLine {
+  background: var(--row);
+}
+#source .cm-activeLine[data-line]::before {
+  color: var(--current);
+  font-weight: 600;
+}
+#source .cm-content ::selection,
+#source .cm-content::selection {
+  background: var(--select);
+}
+#source .cm-placeholder {
+  color: var(--ln);
+}
+#source .cm-matchingBracket {
+  outline: 1px solid var(--ln);
+  background: transparent;
 }
 #assets {
   border: 1px dashed var(--line);
@@ -983,8 +1034,12 @@ blockquote {
   .gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  #source .cm-gutters {
-    display: none;
+  #source .cm-content {
+    --gutter: 32px;
+  }
+  #source .cm-line[data-line]::before {
+    font-size: 11px;
+    padding-right: 5px;
   }
   .editor .panel {
     display: block;
