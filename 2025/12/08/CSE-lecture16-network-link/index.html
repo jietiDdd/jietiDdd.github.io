@@ -22,22 +22,22 @@
     <meta name="description" content="Introduction to Networklayers in network最常见的为四层架构分层，这是根据TCP&#x2F;IP系统分层的：  Application Transport Network Link  OSI标准定义的则是七层架构，但TCP&#x2F;IP四层架构更加实用   Link Layer只处理线段端点间的数据搬运，Network Layer则负责寻找起始节点到目标节点">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture16:network-link">
-<meta property="og:url" content="http://example.com/2025/12/08/CSE-lecture16-network-link/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="Introduction to Networklayers in network最常见的为四层架构分层，这是根据TCP&#x2F;IP系统分层的：  Application Transport Network Link  OSI标准定义的则是七层架构，但TCP&#x2F;IP四层架构更加实用   Link Layer只处理线段端点间的数据搬运，Network Layer则负责寻找起始节点到目标节点">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/12/08/CSE-lecture16-network-link/9fa412a3963e954ad17aa4fcf7f38df9.png">
-<meta property="og:image" content="http://example.com/2025/12/08/CSE-lecture16-network-link/eb78f118cc24804f5b721f96fbdd57ba.png">
-<meta property="og:image" content="http://example.com/2025/12/08/CSE-lecture16-network-link/eef35275fd80bcd92f7a3b00a21650a0.png">
-<meta property="og:image" content="http://example.com/2025/12/08/CSE-lecture16-network-link/617275ee4949654f49f26873ec0943ab.png">
-<meta property="og:image" content="http://example.com/2025/12/08/CSE-lecture16-network-link/0df24885b6da39b2146ed4a42f65064d.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/9fa412a3963e954ad17aa4fcf7f38df9.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/eb78f118cc24804f5b721f96fbdd57ba.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/eef35275fd80bcd92f7a3b00a21650a0.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/617275ee4949654f49f26873ec0943ab.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/0df24885b6da39b2146ed4a42f65064d.png">
 <meta property="article:published_time" content="2025-12-08T03:12:14.000Z">
-<meta property="article:modified_time" content="2025-12-09T09:13:41.650Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.835Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/12/08/CSE-lecture16-network-link/9fa412a3963e954ad17aa4fcf7f38df9.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/9fa412a3963e954ad17aa4fcf7f38df9.png">
   
   
   
@@ -79,7 +79,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -403,7 +403,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture16:network-link</div>
-      <div>http://example.com/2025/12/08/CSE-lecture16-network-link/</div>
+      <div>https://jietiddd.github.io/2025/12/08/CSE-lecture16-network-link/</div>
     </div>
     <div class="license-meta">
       

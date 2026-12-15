@@ -22,22 +22,22 @@
     <meta name="description" content="File System API and Disk I&#x2F;Oimplement the file system APIAPI有以下几个：  CHDIR（即cd）, MKDIR CREAT, LINK, UNLINK, RENAME SYMLINK MOUNT, UNMOUNT（读取super block） OPEN, READ, WRITE, APPEND, CLOSE SYNC（将内存数据">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture3:File System 2">
-<meta property="og:url" content="http://example.com/2025/09/23/CSE-lecture3-File-System-2/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="File System API and Disk I&#x2F;Oimplement the file system APIAPI有以下几个：  CHDIR（即cd）, MKDIR CREAT, LINK, UNLINK, RENAME SYMLINK MOUNT, UNMOUNT（读取super block） OPEN, READ, WRITE, APPEND, CLOSE SYNC（将内存数据">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/09/23/CSE-lecture3-File-System-2/c8230670407bcb77627aae41d91fc0ac.png">
-<meta property="og:image" content="http://example.com/2025/09/23/CSE-lecture3-File-System-2/3cf6e0694a37bc72f0029c1ca4bd0e68.png">
-<meta property="og:image" content="http://example.com/2025/09/23/CSE-lecture3-File-System-2/6d38a963e25efe49cbd6d2831a2c03a1.png">
-<meta property="og:image" content="http://example.com/2025/09/23/CSE-lecture3-File-System-2/a4dc455cd7c99c1613c5948ed6f6c6c4.png">
-<meta property="og:image" content="http://example.com/2025/09/23/CSE-lecture3-File-System-2/2f79725c8cae374f6bddb0845b3dc3eb.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/c8230670407bcb77627aae41d91fc0ac.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/3cf6e0694a37bc72f0029c1ca4bd0e68.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/6d38a963e25efe49cbd6d2831a2c03a1.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/a4dc455cd7c99c1613c5948ed6f6c6c4.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/2f79725c8cae374f6bddb0845b3dc3eb.png">
 <meta property="article:published_time" content="2025-09-23T08:02:33.000Z">
-<meta property="article:modified_time" content="2025-10-02T11:24:01.196Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.863Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/09/23/CSE-lecture3-File-System-2/c8230670407bcb77627aae41d91fc0ac.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/c8230670407bcb77627aae41d91fc0ac.png">
   
   
   
@@ -79,7 +79,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -433,7 +433,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture3:File System 2</div>
-      <div>http://example.com/2025/09/23/CSE-lecture3-File-System-2/</div>
+      <div>https://jietiddd.github.io/2025/09/23/CSE-lecture3-File-System-2/</div>
     </div>
     <div class="license-meta">
       

@@ -22,19 +22,19 @@
     <meta name="description" content="Serializability, OCC &amp; TransactionOCC: optimistic concurrency control死锁难以解决，因此需要避免，可以引入乐观并发控制(OCC)，其认为数据不会被race condition，因此不用拿锁，检查结果，如果真的发生race condition就放弃并重试 OCC执行事务分为以下三个阶段：  并发本地控制：不上锁，读数据放入r">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture12:Transaction">
-<meta property="og:url" content="http://example.com/2025/11/05/CSE-lecture12-Transaction/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/11/05/CSE-lecture12-Transaction/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="Serializability, OCC &amp; TransactionOCC: optimistic concurrency control死锁难以解决，因此需要避免，可以引入乐观并发控制(OCC)，其认为数据不会被race condition，因此不用拿锁，检查结果，如果真的发生race condition就放弃并重试 OCC执行事务分为以下三个阶段：  并发本地控制：不上锁，读数据放入r">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture12-Transaction/06a4583155966443a7149c8563b188f4.png">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture12-Transaction/f40ccfa8cbf1fc4dfddfc135be4a2952.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture12-Transaction/06a4583155966443a7149c8563b188f4.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture12-Transaction/f40ccfa8cbf1fc4dfddfc135be4a2952.png">
 <meta property="article:published_time" content="2025-11-05T10:21:23.000Z">
-<meta property="article:modified_time" content="2025-11-06T04:09:01.527Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.830Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/11/05/CSE-lecture12-Transaction/06a4583155966443a7149c8563b188f4.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture12-Transaction/06a4583155966443a7149c8563b188f4.png">
   
   
   
@@ -76,7 +76,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -384,7 +384,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture12:Transaction</div>
-      <div>http://example.com/2025/11/05/CSE-lecture12-Transaction/</div>
+      <div>https://jietiddd.github.io/2025/11/05/CSE-lecture12-Transaction/</div>
     </div>
     <div class="license-meta">
       

@@ -22,25 +22,25 @@
     <meta name="description" content="End-to-end Layer: Best-effort is not enoughend-to-end layer UDP: 最简化的协议 TCP: 能保证数据顺序和不丢包，能保证不重复 RTP: 建立在UDP，用于实时要求  assurance of at-least-once delivery保证发出的包至少成功一次，在best-effort网络中会为每个包加一个nonce，用于标记是哪个">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture19:network-end2end">
-<meta property="og:url" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="End-to-end Layer: Best-effort is not enoughend-to-end layer UDP: 最简化的协议 TCP: 能保证数据顺序和不丢包，能保证不重复 RTP: 建立在UDP，用于实时要求  assurance of at-least-once delivery保证发出的包至少成功一次，在best-effort网络中会为每个包加一个nonce，用于标记是哪个">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/9a3bd2db7db6c84fa185eaf35b6747ae.png">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/50c127cdd61efe195f1af6be50b268a3.png">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/dbc77669a9d5b0b48dd10972fde4c088.png">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/3c30d83acfbf1e4c5bb3bf258f0b12aa.png">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/c788bfeae7808b3359bc1f6823801a1e.png">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/1a9386d0973ad03af0d25936da44db15.png">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/91b390acfa6eb7a20dfaeef99bcbf1d5.png">
-<meta property="og:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/cf660ab350aa549916c11b1303a3dab7.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/9a3bd2db7db6c84fa185eaf35b6747ae.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/50c127cdd61efe195f1af6be50b268a3.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/dbc77669a9d5b0b48dd10972fde4c088.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/3c30d83acfbf1e4c5bb3bf258f0b12aa.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/c788bfeae7808b3359bc1f6823801a1e.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/1a9386d0973ad03af0d25936da44db15.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/91b390acfa6eb7a20dfaeef99bcbf1d5.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/cf660ab350aa549916c11b1303a3dab7.png">
 <meta property="article:published_time" content="2025-12-16T07:25:43.000Z">
-<meta property="article:modified_time" content="2025-12-17T08:24:57.266Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.844Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/12/16/CSE-lecture19-network-end2end/9a3bd2db7db6c84fa185eaf35b6747ae.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/9a3bd2db7db6c84fa185eaf35b6747ae.png">
   
   
   
@@ -82,7 +82,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -431,7 +431,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture19:network-end2end</div>
-      <div>http://example.com/2025/12/16/CSE-lecture19-network-end2end/</div>
+      <div>https://jietiddd.github.io/2025/12/16/CSE-lecture19-network-end2end/</div>
     </div>
     <div class="license-meta">
       

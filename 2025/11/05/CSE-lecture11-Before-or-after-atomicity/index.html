@@ -22,24 +22,24 @@
     <meta name="description" content="Before-or-after atomicity and Serializability并发能提升吞吐量，但是会危害正确性，因此需要引入before-or-after模型 假设有一个单线程的银行系统，此时请求响应的时间不会仅由RPC和请求处理时间的时间决定，而是由吞吐量决定的。当有多个请求发过来时，请求会陷入排队，出队后才会处理，因此当request arrival rate大于system t">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture11:Before or after atomicity">
-<meta property="og:url" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="Before-or-after atomicity and Serializability并发能提升吞吐量，但是会危害正确性，因此需要引入before-or-after模型 假设有一个单线程的银行系统，此时请求响应的时间不会仅由RPC和请求处理时间的时间决定，而是由吞吐量决定的。当有多个请求发过来时，请求会陷入排队，出队后才会处理，因此当request arrival rate大于system t">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/9ae51ac6e118f6b85e11b9b1abcf766c.png">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/dc58cfd6cbc36b4bbde1109078932e9c.png">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/0c6e78a463ada00690344a1b30d4697b.png">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/497c9e20e7ba2156b8884c8dd142b907.png">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/c530ec45c0012f1bbd2d044c35cf8c25.png">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/d345ab3b5e149d0ee280271110311b8d.png">
-<meta property="og:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/3aec3c88631164596f4a50c9e4a4c30f.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/9ae51ac6e118f6b85e11b9b1abcf766c.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/dc58cfd6cbc36b4bbde1109078932e9c.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/0c6e78a463ada00690344a1b30d4697b.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/497c9e20e7ba2156b8884c8dd142b907.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/c530ec45c0012f1bbd2d044c35cf8c25.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/d345ab3b5e149d0ee280271110311b8d.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/3aec3c88631164596f4a50c9e4a4c30f.png">
 <meta property="article:published_time" content="2025-11-05T08:03:57.000Z">
-<meta property="article:modified_time" content="2025-11-05T13:36:48.860Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.828Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/9ae51ac6e118f6b85e11b9b1abcf766c.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/9ae51ac6e118f6b85e11b9b1abcf766c.png">
   
   
   
@@ -81,7 +81,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -406,7 +406,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture11:Before or after atomicity</div>
-      <div>http://example.com/2025/11/05/CSE-lecture11-Before-or-after-atomicity/</div>
+      <div>https://jietiddd.github.io/2025/11/05/CSE-lecture11-Before-or-after-atomicity/</div>
     </div>
     <div class="license-meta">
       

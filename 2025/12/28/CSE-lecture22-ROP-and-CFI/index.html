@@ -22,21 +22,21 @@
     <meta name="description" content="ROP and CFIsecurity principles least privilege: 只提供完成事件的最小权限 least trust: 给组件分配任务时只提供最小的信任，如zero trust，内部也视为外网，使用U盘鉴权 users make mistakes: 安全要考虑用户犯的诸多错误 cost of security: 安全的成本不能太高  stack buffer overf">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture22:ROP and CFI">
-<meta property="og:url" content="http://example.com/2025/12/28/CSE-lecture22-ROP-and-CFI/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/12/28/CSE-lecture22-ROP-and-CFI/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="ROP and CFIsecurity principles least privilege: 只提供完成事件的最小权限 least trust: 给组件分配任务时只提供最小的信任，如zero trust，内部也视为外网，使用U盘鉴权 users make mistakes: 安全要考虑用户犯的诸多错误 cost of security: 安全的成本不能太高  stack buffer overf">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/12/28/CSE-lecture22-ROP-and-CFI/f4679bf5a22470dfbbb5445dae223a34.png">
-<meta property="og:image" content="http://example.com/2025/12/28/CSE-lecture22-ROP-and-CFI/38b0bcd825ec5ce442e5be287bcf9154.png">
-<meta property="og:image" content="http://example.com/2025/12/28/CSE-lecture22-ROP-and-CFI/ce9dbac48e6d32b4dd2a707f7f48401e.png">
-<meta property="og:image" content="http://example.com/2025/12/28/CSE-lecture22-ROP-and-CFI/2d9c5ec0e3e554dcb081e593631f4a8b.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/28/CSE-lecture22-ROP-and-CFI/f4679bf5a22470dfbbb5445dae223a34.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/28/CSE-lecture22-ROP-and-CFI/38b0bcd825ec5ce442e5be287bcf9154.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/28/CSE-lecture22-ROP-and-CFI/ce9dbac48e6d32b4dd2a707f7f48401e.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/28/CSE-lecture22-ROP-and-CFI/2d9c5ec0e3e554dcb081e593631f4a8b.png">
 <meta property="article:published_time" content="2025-12-28T13:57:42.000Z">
-<meta property="article:modified_time" content="2025-12-29T07:24:43.506Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.851Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/12/28/CSE-lecture22-ROP-and-CFI/f4679bf5a22470dfbbb5445dae223a34.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/12/28/CSE-lecture22-ROP-and-CFI/f4679bf5a22470dfbbb5445dae223a34.png">
   
   
   
@@ -78,7 +78,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -393,7 +393,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture22:ROP and CFI</div>
-      <div>http://example.com/2025/12/28/CSE-lecture22-ROP-and-CFI/</div>
+      <div>https://jietiddd.github.io/2025/12/28/CSE-lecture22-ROP-and-CFI/</div>
     </div>
     <div class="license-meta">
       

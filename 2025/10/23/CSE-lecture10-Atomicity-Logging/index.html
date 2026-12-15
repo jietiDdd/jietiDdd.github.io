@@ -22,20 +22,20 @@
     <meta name="description" content="Realizing atomicity: Logging + Checkpointlogging for atomicitylogging是journaling的扩展，更加通用 log entry是一个原子性的单元，维护能恢复用户数据的修改 transaction用于标记哪些操作是原子性的；commit point为一行代码，经过commit point说明transaction已经是all，此时">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture10:Atomicity-Logging">
-<meta property="og:url" content="http://example.com/2025/10/23/CSE-lecture10-Atomicity-Logging/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/10/23/CSE-lecture10-Atomicity-Logging/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="Realizing atomicity: Logging + Checkpointlogging for atomicitylogging是journaling的扩展，更加通用 log entry是一个原子性的单元，维护能恢复用户数据的修改 transaction用于标记哪些操作是原子性的；commit point为一行代码，经过commit point说明transaction已经是all，此时">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/10/23/CSE-lecture10-Atomicity-Logging/3812e2ce061f6e67e00ab0f91c9718f5.png">
-<meta property="og:image" content="http://example.com/2025/10/23/CSE-lecture10-Atomicity-Logging/2a38f2c096a7524891f1c32b9256500d.png">
-<meta property="og:image" content="http://example.com/2025/10/23/CSE-lecture10-Atomicity-Logging/21221e2cd480371e7620520daab6f147.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/10/23/CSE-lecture10-Atomicity-Logging/3812e2ce061f6e67e00ab0f91c9718f5.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/10/23/CSE-lecture10-Atomicity-Logging/2a38f2c096a7524891f1c32b9256500d.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/10/23/CSE-lecture10-Atomicity-Logging/21221e2cd480371e7620520daab6f147.png">
 <meta property="article:published_time" content="2025-10-23T10:00:40.000Z">
-<meta property="article:modified_time" content="2025-11-09T06:47:19.680Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.827Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/10/23/CSE-lecture10-Atomicity-Logging/3812e2ce061f6e67e00ab0f91c9718f5.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/10/23/CSE-lecture10-Atomicity-Logging/3812e2ce061f6e67e00ab0f91c9718f5.png">
   
   
   
@@ -77,7 +77,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -395,7 +395,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture10:Atomicity-Logging</div>
-      <div>http://example.com/2025/10/23/CSE-lecture10-Atomicity-Logging/</div>
+      <div>https://jietiddd.github.io/2025/10/23/CSE-lecture10-Atomicity-Logging/</div>
     </div>
     <div class="license-meta">
       

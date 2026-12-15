@@ -22,30 +22,30 @@
     <meta name="description" content="Network Layer: All about routingIP协议的传输是尽力而为(best-effort)的，因此是可以丢包的 与之对应的是guaranteed-delivery network，需要一个缓存队列，但会导致延时，进而导致超时重发。需要由上层来实现 这一层有network_send和network_handle，后者可能处理，也可能转发 路由有很多网口，实现了跨子网之间的访问">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture17:network-ip">
-<meta property="og:url" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="Network Layer: All about routingIP协议的传输是尽力而为(best-effort)的，因此是可以丢包的 与之对应的是guaranteed-delivery network，需要一个缓存队列，但会导致延时，进而导致超时重发。需要由上层来实现 这一层有network_send和network_handle，后者可能处理，也可能转发 路由有很多网口，实现了跨子网之间的访问">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/52671670be8fedf8f2606592c1b8b768.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/fea953ba3bf431c6656d65a848382d2d.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/7ca0ac10213251cab1c89597c378145b.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/8ed7ea8f229bb19140d59e2a24dfad10.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/8d701e4653a97f34b3233837199765e3.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/59f5efe74d87236cf59d38710e5dc8c1.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/fc423095879406d336607abd9b6b0917.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/d055e59a521506f03b8a6dd2d9fb7892.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/525010a64bbfacdc65f1a6b444efdbb8.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/26922538fb9a4d2eda3d3e0bad47adc4.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/41b49f81be6335788083ad5ed73a797a.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/b02d3d027271c0124a16bbba18e6c2e0.png">
-<meta property="og:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/e55a9a1dfb5e56f325bf4df3b300d984.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/52671670be8fedf8f2606592c1b8b768.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/fea953ba3bf431c6656d65a848382d2d.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/7ca0ac10213251cab1c89597c378145b.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/8ed7ea8f229bb19140d59e2a24dfad10.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/8d701e4653a97f34b3233837199765e3.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/59f5efe74d87236cf59d38710e5dc8c1.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/fc423095879406d336607abd9b6b0917.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/d055e59a521506f03b8a6dd2d9fb7892.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/525010a64bbfacdc65f1a6b444efdbb8.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/26922538fb9a4d2eda3d3e0bad47adc4.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/41b49f81be6335788083ad5ed73a797a.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/b02d3d027271c0124a16bbba18e6c2e0.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/e55a9a1dfb5e56f325bf4df3b300d984.png">
 <meta property="article:published_time" content="2025-12-09T03:58:25.000Z">
-<meta property="article:modified_time" content="2025-12-15T10:06:41.173Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.835Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/12/09/CSE-lecture17-network-ip/52671670be8fedf8f2606592c1b8b768.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/52671670be8fedf8f2606592c1b8b768.png">
   
   
   
@@ -87,7 +87,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -453,7 +453,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture17:network-ip</div>
-      <div>http://example.com/2025/12/09/CSE-lecture17-network-ip/</div>
+      <div>https://jietiddd.github.io/2025/12/09/CSE-lecture17-network-ip/</div>
     </div>
     <div class="license-meta">
       

@@ -22,26 +22,26 @@
     <meta name="description" content="From single to distributed: inode-based File System使用不同的存储系统来对应不同的服务：scalable file system, scalable database, scalable key-value store，其中key-value store存放不必精确的数据，定期更新就行，而database用于精确存放准确的数据   single-n">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture2:File System 1">
-<meta property="og:url" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="From single to distributed: inode-based File System使用不同的存储系统来对应不同的服务：scalable file system, scalable database, scalable key-value store，其中key-value store存放不必精确的数据，定期更新就行，而database用于精确存放准确的数据   single-n">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/f168499e6e2c216911f11ae3f177bf53.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/0f669c904929ad467e9ef39d73689358.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/95d6c1a886a13c3019898be5d3f29abb.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/b11191fe13bc85fb45260278566f86d0.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/6af3e44202425edaa4ac21d28e617156.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/3f524b6babd481f7da974ba72d96dc6e.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/b0743f32e0ad6521c0344a432de87d33.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/44b20884d3907caa236f17a905ecf9b7.png">
-<meta property="og:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/d44dfec3bb652eb23a7c445b1c6bd7b1.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/f168499e6e2c216911f11ae3f177bf53.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/0f669c904929ad467e9ef39d73689358.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/95d6c1a886a13c3019898be5d3f29abb.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/b11191fe13bc85fb45260278566f86d0.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/6af3e44202425edaa4ac21d28e617156.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/3f524b6babd481f7da974ba72d96dc6e.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/b0743f32e0ad6521c0344a432de87d33.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/44b20884d3907caa236f17a905ecf9b7.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/d44dfec3bb652eb23a7c445b1c6bd7b1.png">
 <meta property="article:published_time" content="2025-09-21T07:33:31.000Z">
-<meta property="article:modified_time" content="2025-11-09T05:47:00.126Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.847Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/09/21/CSE-lecture2-File-System-1/f168499e6e2c216911f11ae3f177bf53.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/f168499e6e2c216911f11ae3f177bf53.png">
   
   
   
@@ -83,7 +83,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -432,7 +432,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture2:File System 1</div>
-      <div>http://example.com/2025/09/21/CSE-lecture2-File-System-1/</div>
+      <div>https://jietiddd.github.io/2025/09/21/CSE-lecture2-File-System-1/</div>
     </div>
     <div class="license-meta">
       

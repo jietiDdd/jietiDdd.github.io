@@ -22,23 +22,23 @@
     <meta name="description" content="Secure Data Flowtaint tracking为了防止数据暴露，希望系统具备观测数据流动的能力(taint training)，即对数据进行标记 对于外部进入的数据，认为其不安全，设置taint status为true，从而标记出所有与外部数据相关的数据，如出现jump xxx，这个xxx的taint status为true，认为代码出现问题。taint的overhead极大，可能翻">
 <meta property="og:type" content="article">
 <meta property="og:title" content="CSE_lecture23:secure data flow">
-<meta property="og:url" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/index.html">
+<meta property="og:url" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/index.html">
 <meta property="og:site_name" content="jietiDdd的个人博客">
 <meta property="og:description" content="Secure Data Flowtaint tracking为了防止数据暴露，希望系统具备观测数据流动的能力(taint training)，即对数据进行标记 对于外部进入的数据，认为其不安全，设置taint status为true，从而标记出所有与外部数据相关的数据，如出现jump xxx，这个xxx的taint status为true，认为代码出现问题。taint的overhead极大，可能翻">
 <meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/581c203551a2c694c632047075b195ae.png">
-<meta property="og:image" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/aa2cf2f07c7cfd13c29973b2e4629229.png">
-<meta property="og:image" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/d580db254b592007cdfdb88286581e0b.png">
-<meta property="og:image" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/99e14f22d63a81c905b54363dbfd293c.png">
-<meta property="og:image" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/38babf70f9fa8ea26e73fb54a3177825.png">
-<meta property="og:image" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/130582f551a0c5958281b9999258d1cb.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/581c203551a2c694c632047075b195ae.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/aa2cf2f07c7cfd13c29973b2e4629229.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/d580db254b592007cdfdb88286581e0b.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/99e14f22d63a81c905b54363dbfd293c.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/38babf70f9fa8ea26e73fb54a3177825.png">
+<meta property="og:image" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/130582f551a0c5958281b9999258d1cb.png">
 <meta property="article:published_time" content="2025-12-29T10:02:41.000Z">
-<meta property="article:modified_time" content="2025-12-31T09:31:16.476Z">
+<meta property="article:modified_time" content="2026-12-15T14:00:50.853Z">
 <meta property="article:author" content="jietiDdd">
 <meta property="article:tag" content="se">
 <meta property="article:tag" content="cse">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/581c203551a2c694c632047075b195ae.png">
+<meta name="twitter:image" content="https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/581c203551a2c694c632047075b195ae.png">
   
   
   
@@ -80,7 +80,7 @@
   <script id="fluid-configs">
     var Fluid = window.Fluid || {};
     Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"example.com","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
+    var CONFIG = {"hostname":"jietiddd.github.io","root":"/","version":"1.9.8","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":false,"follow_dnt":true,"baidu":null,"google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
 
     if (CONFIG.web_analytics.follow_dnt) {
       var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
@@ -401,7 +401,7 @@
   <div class="license-box my-3">
     <div class="license-title">
       <div>CSE_lecture23:secure data flow</div>
-      <div>http://example.com/2025/12/29/CSE-lecture23-secure-data-flow/</div>
+      <div>https://jietiddd.github.io/2025/12/29/CSE-lecture23-secure-data-flow/</div>
     </div>
     <div class="license-meta">
       
