@@ -441,7 +441,7 @@ function preview() {
     pane.shadowRoot.querySelector(".cover span").textContent =
       meta.join("　·　");
   }
-  formatBlocks(inner, () => linked?.refresh(), !!real);
+  formatBlocks(inner, () => linked?.remeasure(), !!real);
   linked.refresh();
 }
 function changed() {
