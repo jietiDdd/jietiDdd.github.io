@@ -243,6 +243,8 @@ td {
 }
 .end {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   justify-content: space-between;
   align-items: center;
   margin-top: 16px;
@@ -1069,11 +1071,24 @@ blockquote {
 .writing:has(#source[hidden]) .format {
   padding: 6px 3%;
 }
+#stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#selectionStats {
+  color: var(--accent, var(--text));
+}
 .writing:has(#source[hidden]) .end {
+  margin: 6px 3%;
+}
+.writing:has(#source[hidden]) .end small + small {
   display: none;
 }
 .writing:has(#source[hidden]) .panes {
-  height: calc(100dvh - 165px);
+  height: calc(100dvh - 197px);
 }
 .writing:has(#source[hidden]) .preview {
   border-left: 0;

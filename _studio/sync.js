@@ -1,8 +1,7 @@
 import { marked } from "marked";
 // Keep Markdown's full-document parsing and mark only top-level blocks.
-export function annotated(text) {
-  const tokens = marked.lexer(text),
-    expanded = [];
+export function annotated(text, tokens = marked.lexer(text)) {
+  const expanded = [];
   let start = 0;
   for (const token of tokens) {
     const pos = text.indexOf(token.raw, start);

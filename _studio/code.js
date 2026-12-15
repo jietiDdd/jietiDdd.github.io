@@ -143,7 +143,7 @@ const textMate = ViewPlugin.fromClass(
   { decorations: (v) => v.decorations },
 );
 
-export function createCode(parent, doc, changed) {
+export function createCode(parent, doc, changed, selectionStats) {
   return new EditorView({
     parent,
     doc,
@@ -163,6 +163,7 @@ export function createCode(parent, doc, changed) {
       }),
       EditorView.updateListener.of((u) => {
         if (u.docChanged) changed();
+        if (u.selectionSet || u.docChanged) selectionStats(u.view);
       }),
     ],
   });

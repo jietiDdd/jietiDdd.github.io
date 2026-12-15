@@ -1,6 +1,7 @@
 import { annotated, linkScroll } from "./sync.js";
 let linked;
 
+import { marked } from "marked";
 import DOMPurify from "dompurify";
 import { load, dump } from "js-yaml";
 import { createCode } from "./code.js";
@@ -309,10 +310,61 @@ function saveLocal() {
   $("#saved").textContent = ok ? "已保存到本机" : "保存失败，请立即导出";
   return ok;
 }
+// Count only prose. Use the same Markdown and math tokens as the preview.
+function wordCount(tokens) {
+  let total = 0;
+  function visit(items) {
+    for (const t of items) {
+      if (t.type === "image") continue;
+      if (t.type === "table") {
+        for (const row of [t.header, ...t.rows])
+          for (const cell of row) visit(cell.tokens);
+      } else if (t.items) visit(t.items);
+      else if (t.tokens) visit(t.tokens);
+      else if (t.type === "text" || t.type === "escape") {
+        const prose = t.text.replace(
+          /https?:\/\/[^\s<>\p{Script=Han}，。！？]+|&(?:#\d+|#x[\da-f]+|[a-z]+);/giu,
+          " ",
+        );
+        total +=
+          prose.match(
+            /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{L}\p{N}](?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])[\p{L}\p{M}\p{N}]|['’](?=[a-z])|\.(?=\d))*/giu,
+          )?.length ?? 0;
+      }
+    }
+  }
+  visit(tokens);
+  return total;
+}
+function formatStats(text, tokens = marked.lexer(text)) {
+  return (
+    wordCount(tokens) + " 字 · " + text.replace(/\s/g, "").length + " 字符"
+  );
+}
+
+function selectionStats(view) {
+  clearTimeout(selectionStats.timer);
+  const label = $("#selectionStats");
+  if (!label) return;
+  const { from, to } = view.state.selection.main;
+  if (from === to || $("#source").hidden) {
+    label.hidden = true;
+    return;
+  }
+  // Only parse the selected fragment, without rerendering or saving on drag.
+  selectionStats.timer = setTimeout(() => {
+    if (!label.isConnected) return;
+    label.textContent = "已选 " + formatStats(view.state.sliceDoc(from, to));
+    label.hidden = false;
+  }, 60);
+}
+
 function preview() {
   const pane = $(".preview"),
     s = cm.state.doc.toString();
-  $("#words").textContent = s.replace(/\s/g, "").length + " 字符";
+  const tokens = marked.lexer(s);
+  $("#words").textContent = formatStats(s, tokens);
+  selectionStats(cm);
   if (pane.hidden) {
     linked.refresh();
     return;
@@ -334,7 +386,7 @@ function preview() {
       s
       ? seed.rendered?.[current.name]
       : null;
-  inner.innerHTML = DOMPurify.sanitize(real?.html || annotated(s), {
+  inner.innerHTML = DOMPurify.sanitize(real?.html || annotated(s, tokens), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: [
       "style",
@@ -442,14 +494,14 @@ function edit(p) {
   main.innerHTML = `<input class="title" placeholder="输入文章标题…" value="${esc(m.title)}">
  <div class="editor"><div><div class="frame"><div class="bar format"><div class="tools" id="format"></div><div class="tools"><button id="sync"></button><div class="tools" id="mode"><button>编辑</button><button>分栏</button><button>预览</button></div></div></div>
  <div class="panes"><div id="source"></div><article class="preview"></article></div></div>
- <div class="end"><small id="words"></small><small>Ctrl / ⌘ + S 保存本机草稿</small></div></div>
+ <div class="end"><small id="stats" title="字数按正文统计，汉字逐字计，英文和数字按词计，略去代码、公式和图片。字符数包含 Markdown 源码，不含空白。"><strong id="selectionStats" hidden></strong><span>全文 <span id="words"></span></span></small><small>Ctrl / ⌘ + S 保存本机草稿</small></div></div>
  <div class="panel"><div id="assets"><b>文章图片</b><small id="dir"></small><button id="library">选择图片</button><small>拖入图片或粘贴截图</small></div><b>文章设置</b><label>文件名<input id="slug" ${p.name ? "disabled" : ""} value="${esc(p.name || p.slug)}" placeholder="默认使用标题"></label>
  <label>文章日期 · 上海时间<input id="date" type="datetime-local" step="1" value="${esc(String(m.date).replace(" ", "T"))}"></label>
  <label>标签<input id="tags" value="${esc(list(m.tags).join(", "))}" placeholder="使用逗号分隔"></label>
  <label>分类路径<input id="categories" value="${esc(list(m.categories).join(", "))}" placeholder="大类, 子类"></label>
  <small>${repo ? "保存草稿只存本机。提交发布会写入源码仓库，网站更新取决于部署配置。" : "离线试写。草稿保存在当前浏览器，请及时导出备份。"}</small>
  ${p.id ? '<br><button id="discard">丢弃本机草稿</button>' : ""}</div></div>`;
-  cm = createCode($("#source"), p.body, changed);
+  cm = createCode($("#source"), p.body, changed, selectionStats);
   const commands = [
     ["heading-2", "## "],
     ["bold", "**", "**", "粗体"],
