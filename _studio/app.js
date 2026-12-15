@@ -537,6 +537,7 @@ window.addEventListener("beforeunload", (e) => {
 });
 
 async function api(path, body, method) {
+  if (!checkTime() || !token) throw Error("连接已过期，请重新连接。");
   const result = await fetch("https://api.github.com/repos/" + repo + path, {
     method: method || (body ? "PUT" : "GET"),
     redirect: "error",
@@ -547,6 +548,20 @@ async function api(path, body, method) {
     },
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (result.status === 401) {
+    if (!connecting) disconnect("令牌失效，请重新登录。");
+    throw Error("GitHub 401：令牌无效或已过期，请重新连接。");
+  }
+  if (result.status === 404 && connecting)
+    throw Error(
+      path === ""
+        ? "GitHub 404：请检查仓库名，并在令牌设置中的 Only select repositories 选中 " +
+            repo +
+            "。"
+        : "GitHub 404：仓库可见，但无法读取 " +
+            (path.startsWith("/git/trees/") ? "main 分支" : "文章文件") +
+            "。请检查 Contents 读写权限。",
+    );
   if (!result.ok)
     throw Error(
       "GitHub " +
@@ -601,27 +616,177 @@ async function publish() {
     $("main").inert = $("aside").inert = false;
   }
 }
-$("#connect").onclick = () => {
-  if (current && !leave()) return;
-  if (repo) {
-    location.reload();
+// Only ciphertext lives in tab storage. The non-exportable key alone cannot
+// reconnect another tab. Same-origin scripts must still be trusted.
+const sessionId = "studio.github.tab.v1";
+const hours = 3600000;
+let expiry = 0,
+  expiryTimer,
+  connecting = false;
+function keyStore(action) {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("BlogStudio-keys", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("keys");
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      try {
+        const tx = db.transaction("keys", "readwrite"),
+          keys = tx.objectStore("keys");
+        const scan = keys.openCursor();
+        scan.onsuccess = () => {
+          const cursor = scan.result;
+          if (cursor) {
+            if (cursor.value.until <= Date.now()) cursor.delete();
+            cursor.continue();
+          }
+        };
+        const result = action(keys);
+        tx.oncomplete = () => resolve(result.result);
+        tx.onabort = () => reject(tx.error);
+      } catch (e) {
+        reject(e);
+      } finally {
+        db.close();
+      }
+    };
+  });
+}
+function forget() {
+  clearTimeout(expiryTimer);
+  expiry = 0;
+  try {
+    const raw = sessionStorage.getItem(sessionId);
+    sessionStorage.removeItem(sessionId);
+    const id = raw && JSON.parse(raw).id;
+    if (id) keyStore((keys) => keys.delete(id)).catch(() => {});
+  } catch {}
+}
+const validRepo = (name) =>
+  typeof name === "string" &&
+  /^[a-zA-Z0-9-]+\/[\w.-]+$/.test(name) &&
+  !/\/\.{1,2}$/.test(name);
+const aad = (name, until) =>
+  new TextEncoder().encode(JSON.stringify([name, until]));
+async function retain(name, value, until) {
+  const id = crypto.randomUUID(),
+    iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.generateKey(
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+  const sealed = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: aad(name, until) },
+    key,
+    new TextEncoder().encode(value),
+  );
+  await keyStore((keys) => keys.put({ key, until }, id));
+  sessionStorage.setItem(
+    sessionId,
+    JSON.stringify({
+      id,
+      name,
+      until,
+      iv: [...iv],
+      data: [...new Uint8Array(sealed)],
+    }),
+  );
+}
+async function restore() {
+  try {
+    const raw = sessionStorage.getItem(sessionId);
+    if (!raw) return;
+    const { id, name, until, iv, data } = JSON.parse(raw);
+    if (
+      !validRepo(name) ||
+      !Number.isSafeInteger(until) ||
+      until <= Date.now() ||
+      until > Date.now() + 8 * hours
+    )
+      throw Error();
+    const saved = await keyStore((keys) => keys.get(id));
+    if (!saved || saved.until !== until) throw Error();
+    const plain = await crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv: new Uint8Array(iv),
+        additionalData: aad(name, until),
+      },
+      saved.key,
+      new Uint8Array(data),
+    );
+    if (Date.now() >= until) throw Error();
+    return { name, value: new TextDecoder().decode(plain), until };
+  } catch {
+    forget();
+    notice("上次连接已过期或不可用，请重新连接 GitHub。");
+  }
+}
+function disconnect(reason) {
+  token = "";
+  forget();
+  if (current?.dirty && !saveLocal()) {
+    $("#state").textContent = "已断开，请导出未保存的草稿";
+    notice("草稿保存失败，请先导出再刷新。");
     return;
   }
+  if (reason)
+    try {
+      sessionStorage.setItem("studio.logout", reason);
+    } catch {}
+  location.reload();
+}
+function checkTime() {
+  if (expiry && Date.now() >= expiry) {
+    if (connecting) {
+      token = "";
+      forget();
+    } else disconnect("连接已到期，重新连接可继续编辑本机草稿。");
+    return false;
+  }
+  return true;
+}
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && repo) location.reload();
+  else checkTime();
+});
+document.addEventListener("visibilitychange", checkTime);
+$("#connect").onclick = () => {
+  if (repo) {
+    disconnect();
+    return;
+  }
+  if (current && !leave()) return;
   home();
+  $("#msg").textContent = "";
   dialog.showModal();
 };
-$("#cancel").onclick = () => {
+dialog.addEventListener("close", () => {
   $("#key").value = "";
-  dialog.close();
-};
-$("form").onsubmit = async (e) => {
+});
+$("#cancel").onclick = () => dialog.close();
+$("form").onsubmit = (e) => {
   e.preventDefault();
-  const name = $("#repo").value.trim();
-  if (!/^[a-zA-Z0-9-]+\/[\w.-]+$/.test(name) || /\/\.{1,2}$/.test(name))
-    return ($("#msg").textContent = "请填写 用户名/仓库名");
-  repo = name;
-  token = $("#key").value.trim();
+  const name = $("#repo").value.trim(),
+    value = $("#key").value.trim();
   $("#key").value = "";
+  if (!validRepo(name) || !value) {
+    $("#msg").textContent = "请填写 用户名/仓库名 和有效的令牌";
+    return;
+  }
+  forget();
+  const ttl = Number($("#ttl").value);
+  connect(name, value, ttl ? Date.now() + ttl * hours : 0, false);
+};
+async function connect(name, value, until, resuming) {
+  if (connecting) return;
+  connecting = true;
+  repo = name;
+  token = value;
+  expiry = until;
+  $("#repo").value = name;
+  if (!dialog.open) dialog.showModal();
   dialog.oncancel = (e) => e.preventDefault();
   $("form").inert = true;
   try {
@@ -656,6 +821,19 @@ $("form").onsubmit = async (e) => {
         )),
       );
     }
+    if (!token || (until && Date.now() >= until))
+      throw Error("连接已到期，请重新登录。");
+    if (until && !resuming) {
+      try {
+        await retain(name, value, until);
+      } catch {
+        forget();
+        until = 0;
+        notice("此浏览器不支持保留连接，刷新后需重新登录。");
+      }
+    }
+    if (until)
+      expiryTimer = setTimeout(checkTime, Math.max(0, until - Date.now()) + 5);
     posts = loaded;
     images = pics;
     reloadDirs();
@@ -669,20 +847,32 @@ $("form").onsubmit = async (e) => {
           f.sha,
         ]),
     );
-    $("#state").textContent = repo;
+    $("#state").textContent = until
+      ? "已连接 · " +
+        new Date(until).toLocaleTimeString("zh-CN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }) +
+        " 到期"
+      : "仅本页连接";
+    $("#state").title =
+      repo + (until ? " · " + new Date(until).toLocaleString() : "");
     $("#connect span").textContent = "断开连接";
     dialog.close();
     tab = page = 0;
     q = "";
     home();
   } catch (e) {
+    forget();
     repo = token = "";
     $("#msg").textContent = e.message;
   } finally {
+    connecting = false;
     $("form").inert = false;
     dialog.oncancel = null;
   }
-};
+}
 async function hydrate(img, k) {
   if (
     !repo ||
@@ -1594,5 +1784,22 @@ async function commitPaths(pairs, changes) {
   await api("/git/refs/heads/main", { sha: commit.sha, force: false }, "PATCH");
 }
 
-reloadDirs();
-startMedia();
+async function boot() {
+  document.body.inert = true;
+  reloadDirs();
+  await startMedia();
+  const saved = await restore();
+  document.body.inert = false;
+  if (saved) await connect(saved.name, saved.value, saved.until, true);
+  try {
+    const message = sessionStorage.getItem("studio.logout");
+    if (message) {
+      sessionStorage.removeItem("studio.logout");
+      notice(message);
+    }
+  } catch {}
+}
+boot().catch(() => {
+  document.body.inert = false;
+  notice("恢复失败，请手动连接。");
+});

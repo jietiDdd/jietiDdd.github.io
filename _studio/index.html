@@ -7,9 +7,11 @@
 <nav></nav>
 <footer><button id="theme" aria-label="切换明暗模式"></button><button id="connect"><i data-lucide="cloud"></i><span>连接 GitHub</span></button><small id="state">离线工作区</small></footer></aside>
 <main><header></header><section></section></main>
-<dialog><form method="dialog"><b>连接私有源码仓库</b><p>读取 main 分支的 source/_posts。请使用仅授权此仓库 Contents 读写的细粒度令牌。令牌只保留在本页内存，刷新即断开。</p>
-<label>GitHub 仓库<input required id="repo" placeholder="jietiDdd/blog-source"></label>
+<dialog><form method="dialog"><b>连接私有源码仓库</b><p>读取 main 分支的 source/_posts。请使用仅授权此仓库 Contents 读写的细粒度令牌。</p>
+<label>GitHub 仓库<input required id="repo" value="jietiDdd/blog-source"></label>
 <label>访问令牌<input type="password" id="key" required autocomplete="off"></label>
+<label>保持连接　<select id="ttl"><option value="8" selected>8 小时</option><option value="1">1 小时</option><option value="0">仅本次页面</option></select></label>
+<small>限时连接会在此标签页加密暂存令牌，刷新自动恢复。仅在可信设备上使用。共用电脑请选择「仅本次页面」，用完请断开。</small>
 <p id="msg"></p><div class="tools"><button type="button" id="cancel">取消</button><button class="primary">连接</button></div></form></dialog>
 <dialog id="picker"></dialog><div role="status" id="notice" hidden></div><input type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif" id="upload">
 <script id="seed" type="application/json">SEED</script><script>/*JS*/</script></body></html>
